@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  MSW (MOCK SERVICE WORKER) GUIDE
+  
+  Use MSW to mock API endpoints that don't exist yet during development.
+  
+  Load on-demand during development phase when API mocking is needed.
+-->
+
+<guide name="msw" topic="Mock Service Worker">
+  
+  <meta>
+    <purpose>Mock API endpoints for independent frontend development</purpose>
+    <when-to-load>Development phase, when API mocking needed</when-to-load>
+  </meta>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- WHEN TO CREATE MOCKS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <when-to-use>
+    <case>Backend endpoint doesn't exist yet</case>
+    <case>Want to develop frontend independently</case>
+    <case>Need predictable test data</case>
+    <case>API is unreliable or slow in development</case>
+  </when-to-use>
+  
+  <when-not-to-use>
+    <case>Real API endpoint exists and is stable</case>
+    <case>Integration testing against real API</case>
+    <case>Endpoint is already mocked</case>
+  </when-not-to-use>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- FILE STRUCTURE -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <file-structure>
+    <![CDATA[
+src/mocks/
+├── handlers/
+│   ├── auth.ts          # Auth endpoints
+│   ├── users.ts         # User endpoints
+│   ├── posts.ts         # Post endpoints
+│   └── index.ts         # Export all handlers
+├── factories/
+│   ├── user.ts          # User data factory
+│   ├── auth.ts          # Auth data factory
+│   └── post.ts          # Post data factory
+└── browser.ts           # MSW setup
+    ]]>
+  </file-structure>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CREATING HANDLER -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <creating-handler>
+    
+    <step id="1">
+      <name>Create handler file</name>
+      <location>src/mocks/handlers/[feature].ts</location>
+      <example>
+        <![CDATA[
+import { http, HttpResponse } from 'msw'
+import { userFactory } from '../factories/user'
+
+export const authHandlers = [
+  // POST /api/auth/login
+  http.post('/api/auth/login', async ({ request }) => {
+    const body = await request.json()
+
+    // Simulate validation
+    if (body.email === 'invalid@example.com') {
+      return HttpResponse.json(
+        { error: 'Invalid credentials' },
+        { status: 401 }
+      )
+    }
+
+    // Return mock user
+    return HttpResponse.json({
+      user: userFactory(),
+      token: 'mock-jwt-token-' + Date.now()
+    })
+  }),
+
+  // POST /api/auth/logout
+  http.post('/api/auth/logout', () => {
+    return HttpResponse.json({ success: true })
+  }),
+
+  // GET /api/auth/me
+  http.get('/api/auth/me', ({ cookies }) => {
+    const token = cookies.auth_token
+
+    if (!token) {
+      return HttpResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+
+    return HttpResponse.json({
+      user: userFactory()
+    })
+  }),
+]
+        ]]>
+      </example>
+    </step>
+    
+    <step id="2">
+      <name>Create factory</name>
+      <location>src/mocks/factories/[entity].ts</location>
+      <example>
+        <![CDATA[
+import { faker } from '@faker-js/faker'
+
+export interface User {
+  id: string
+  email: string
+  name: string
+  avatar?: string
+  role: 'user' | 'admin'
+  createdAt: string
+}
+
+export const userFactory = (overrides?: Partial<User>): User => ({
+  id: faker.string.uuid(),
+  email: faker.internet.email(),
+  name: faker.person.fullName(),
+  avatar: faker.image.avatar(),
+  role: 'user',
+  createdAt: faker.date.past().toISOString(),
+  ...overrides,
+})
+
+// Variant: Admin user
+export const adminUserFactory = (overrides?: Partial<User>): User =>
+  userFactory({ role: 'admin', ...overrides })
+        ]]>
+      </example>
+    </step>
+    
+    <step id="3">
+      <name>Register handler</name>
+      <location>src/mocks/handlers/index.ts</location>
+      <example>
+        <![CDATA[
+import { authHandlers } from './auth'
+import { userHandlers } from './users'
+import { postHandlers } from './posts'
+
+export const handlers = [
+  ...authHandlers,
+  ...userHandlers,
+  ...postHandlers,
+]
+        ]]>
+      </example>
+    </step>
+    
+  </creating-handler>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- RESPONSE PATTERNS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <response-patterns>
+    
+    <pattern name="success-response">
+      <![CDATA[
+http.get('/api/users/:id', ({ params }) => {
+  return HttpResponse.json({
+    user: userFactory({ id: params.id as string })
+  })
+})
+      ]]>
+    </pattern>
+    
+    <pattern name="error-response">
+      <![CDATA[
+http.post('/api/users', async ({ request }) => {
+  const body = await request.json()
+
+  // Validation error
+  if (!body.email) {
+    return HttpResponse.json(
+      { error: 'Email is required', field: 'email' },
+      { status: 400 }
+    )
+  }
+
+  // Conflict error
+  if (body.email === 'existing@example.com') {
+    return HttpResponse.json(
+      { error: 'User already exists' },
+      { status: 409 }
+    )
+  }
+
+  return HttpResponse.json({
+    user: userFactory(body)
+  }, { status: 201 })
+})
+      ]]>
+    </pattern>
+    
+    <pattern name="delayed-response">
+      <description>Simulate loading state</description>
+      <![CDATA[
+import { delay } from 'msw'
+
+http.get('/api/users', async () => {
+  await delay(1500) // 1.5 second delay
+  return HttpResponse.json({
+    users: Array.from({ length: 10 }, () => userFactory())
+  })
+})
+      ]]>
+    </pattern>
+    
+    <pattern name="paginated-response">
+      <![CDATA[
+http.get('/api/users', ({ request }) => {
+  const url = new URL(request.url)
+  const page = parseInt(url.searchParams.get('page') || '1')
+  const limit = parseInt(url.searchParams.get('limit') || '10')
+
+  const users = Array.from({ length: limit }, () => userFactory())
+
+  return HttpResponse.json({
+    users,
+    pagination: {
+      page,
+      limit,
+      total: 100,
+      totalPages: 10,
+    }
+  })
+})
+      ]]>
+    </pattern>
+    
+    <pattern name="network-error">
+      <description>Simulate complete failure</description>
+      <![CDATA[
+http.get('/api/users', () => {
+  return HttpResponse.error()
+})
+      ]]>
+    </pattern>
+    
+  </response-patterns>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- ADVANCED PATTERNS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <advanced-patterns>
+    
+    <pattern name="stateful-mocks">
+      <description>In-memory database for realistic state management</description>
+      <example>
+        <![CDATA[
+// src/mocks/db.ts
+let users: User[] = [
+  userFactory({ id: '1', email: 'user1@example.com' }),
+  userFactory({ id: '2', email: 'user2@example.com' }),
+]
+
+export const db = {
+  users: {
+    getAll: () => users,
+    getById: (id: string) => users.find(u => u.id === id),
+    create: (user: User) => {
+      users.push(user)
+      return user
+    },
+    delete: (id: string) => {
+      users = users.filter(u => u.id !== id)
+    },
+  }
+}
+
+// src/mocks/handlers/users.ts
+import { db } from '../db'
+
+http.get('/api/users', () => {
+  return HttpResponse.json({ users: db.users.getAll() })
+})
+
+http.post('/api/users', async ({ request }) => {
+  const body = await request.json()
+  const newUser = userFactory(body)
+  db.users.create(newUser)
+  return HttpResponse.json({ user: newUser }, { status: 201 })
+})
+        ]]>
+      </example>
+    </pattern>
+    
+    <pattern name="conditional-responses">
+      <description>Different responses based on cookies, params, etc.</description>
+      <example>
+        <![CDATA[
+http.get('/api/users/:id', ({ params, cookies }) => {
+  const userId = params.id as string
+  const isAdmin = cookies.role === 'admin'
+
+  if (!isAdmin && userId !== cookies.currentUserId) {
+    return HttpResponse.json(
+      { error: 'Forbidden' },
+      { status: 403 }
+    )
+  }
+
+  return HttpResponse.json({
+    user: userFactory({ id: userId })
+  })
+})
+        ]]>
+      </example>
+    </pattern>
+    
+  </advanced-patterns>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- TESTING WITH MSW -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <testing-with-msw>
+    
+    <note>MSW mocks are automatically active in tests (configured in vitest.setup.ts)</note>
+    
+    <basic-test>
+      <![CDATA[
+import { render, screen, userEvent } from '@testing-library/react'
+import { LoginForm } from './LoginForm'
+
+test('login form submits correctly', async () => {
+  render(<LoginForm />)
+
+  // This will use the mock POST /api/auth/login handler
+  await userEvent.type(
+    screen.getByLabelText(/email/i),
+    'test@example.com'
+  )
+  await userEvent.type(
+    screen.getByLabelText(/password/i),
+    'password123'
+  )
+  await userEvent.click(screen.getByRole('button', { name: /login/i }))
+
+  expect(await screen.findByText(/welcome/i)).toBeInTheDocument()
+})
+      ]]>
+    </basic-test>
+    
+    <override-handler-in-test>
+      <![CDATA[
+import { server } from 'src/mocks/server'
+import { http, HttpResponse } from 'msw'
+
+test('shows error on login failure', async () => {
+  // Override handler for this test only
+  server.use(
+    http.post('/api/auth/login', () => {
+      return HttpResponse.json(
+        { error: 'Invalid credentials' },
+        { status: 401 }
+      )
+    })
+  )
+
+  render(<LoginForm />)
+
+  await userEvent.type(screen.getByLabelText(/email/i), 'wrong@example.com')
+  await userEvent.type(screen.getByLabelText(/password/i), 'wrong')
+  await userEvent.click(screen.getByRole('button', { name: /login/i }))
+
+  expect(await screen.findByText(/invalid credentials/i)).toBeInTheDocument()
+})
+      ]]>
+    </override-handler-in-test>
+    
+  </testing-with-msw>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- BEST PRACTICES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <best-practices>
+    
+    <do priority="MUST">
+      <practice>Use factories for consistent, realistic data</practice>
+      <practice>Simulate realistic delays with delay()</practice>
+      <practice>Test error states (400, 401, 404, 500)</practice>
+      <practice>Use faker for realistic data (names, emails, dates)</practice>
+      <practice>Keep mocks simple (don't duplicate complex API logic)</practice>
+      <practice>Test both success and failure cases</practice>
+    </do>
+    
+    <dont priority="MUST NOT">
+      <practice>Don't hardcode data (use factories)</practice>
+      <practice>Don't duplicate real API business logic</practice>
+      <practice>Don't forget to test error states</practice>
+      <practice>Don't make mocks too realistic (keep them simple)</practice>
+      <practice>Don't rely on mocks for integration tests (use real API)</practice>
+    </dont>
+    
+  </best-practices>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- COMMON SCENARIOS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <common-scenarios>
+    
+    <scenario name="file-upload">
+      <![CDATA[
+http.post('/api/upload', async ({ request }) => {
+  const formData = await request.formData()
+  const file = formData.get('file')
+
+  if (!file) {
+    return HttpResponse.json(
+      { error: 'File is required' },
+      { status: 400 }
+    )
+  }
+
+  return HttpResponse.json({
+    url: `https://cdn.example.com/${faker.string.uuid()}.jpg`,
+    size: 1024 * 500, // 500 KB
+  })
+})
+      ]]>
+    </scenario>
+    
+    <scenario name="search-filter">
+      <![CDATA[
+http.get('/api/users/search', ({ request }) => {
+  const url = new URL(request.url)
+  const query = url.searchParams.get('q') || ''
+
+  const allUsers = Array.from({ length: 50 }, () => userFactory())
+  const filtered = allUsers.filter(u =>
+    u.name.toLowerCase().includes(query.toLowerCase()) ||
+    u.email.toLowerCase().includes(query.toLowerCase())
+  )
+
+  return HttpResponse.json({ users: filtered })
+})
+      ]]>
+    </scenario>
+    
+  </common-scenarios>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- RESOURCES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <resources>
+    <resource url="https://mswjs.io/docs/">MSW Documentation</resource>
+    <resource url="https://fakerjs.dev/">Faker.js Documentation</resource>
+    <resource>Project examples: src/mocks/handlers/</resource>
+  </resources>
+
+</guide>
+

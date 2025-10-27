@@ -1,0 +1,27 @@
+{
+  "id": "detached-head-session-2025-10-2025-10-14-16-58-38",
+  "parent": null,
+  "branch": "detached-head",
+  "timestamp": "2025-10-14T16:58:38.899Z",
+  "gitRoot": "/Users/brianmontero/nauta-dev-mcp",
+  "summary": "Session 2025-10-14",
+  "status": {
+    "inProgress": [],
+    "completed": [],
+    "blocked": [],
+    "modified": []
+  },
+  "dependencies": {
+    "critical": [],
+    "integrations": [],
+    "hooks": []
+  },
+  "decisions": [],
+  "knowledge": {
+    "patterns": [],
+    "architecture": [],
+    "conventions": []
+  },
+  "tools": [],
+  "nextActions": []
+}

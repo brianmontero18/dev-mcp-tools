@@ -1,0 +1,31 @@
+{
+  "id": "detached-head-tools-session---2025-10-14-16-59-05",
+  "parent": "/Users/brianmontero/nauta-dev-mcp/.claude/snapshots/detached-head/detached-head-session-2025-10-2025-10-14-16-58-38",
+  "branch": "detached-head",
+  "timestamp": "2025-10-14T16:59:05.961Z",
+  "gitRoot": "/Users/brianmontero/nauta-dev-mcp",
+  "summary": "Tools session: Edit",
+  "status": {
+    "inProgress": [],
+    "completed": [],
+    "blocked": [],
+    "modified": [
+      "test.js"
+    ]
+  },
+  "dependencies": {
+    "critical": [],
+    "integrations": [],
+    "hooks": []
+  },
+  "decisions": [],
+  "knowledge": {
+    "patterns": [],
+    "architecture": [],
+    "conventions": []
+  },
+  "tools": [
+    "Edit"
+  ],
+  "nextActions": []
+}

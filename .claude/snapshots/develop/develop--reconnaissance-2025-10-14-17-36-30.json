@@ -1,0 +1,72 @@
+{
+  "id": "develop--reconnaissance-2025-10-14-17-36-30",
+  "parent": "/Users/brianmontero/nauta-dev-mcp/.claude/snapshots/develop/develop--recon--analyze-2025-10-14-17-34-49",
+  "branch": "develop",
+  "timestamp": "2025-10-14T17:36:30.320Z",
+  "gitRoot": "/Users/brianmontero/nauta-dev-mcp",
+  "summary": "[reconnaissance] Completed: Created hook directory structure, Implemented ContextController class",
+  "status": {
+    "inProgress": [
+      "Testing pre-compact hook"
+    ],
+    "completed": [
+      "Created hook directory structure",
+      "Implemented ContextController class"
+    ],
+    "blocked": [],
+    "modified": [
+      ".claude/hooks/pre-compact.js",
+      ".claude/hooks/context-utils.js"
+    ]
+  },
+  "dependencies": {
+    "critical": [],
+    "integrations": [
+      "GitHub"
+    ],
+    "hooks": []
+  },
+  "decisions": [
+    {
+      "decision": "use ES Modules for better compatibility",
+      "rationale": "Mentioned in session",
+      "phase": "reconnaissance",
+      "timestamp": "2025-10-14T17:36:30.286Z"
+    },
+    {
+      "decision": "JSON format for snapshot serialization",
+      "rationale": "Mentioned in session",
+      "phase": "reconnaissance",
+      "timestamp": "2025-10-14T17:36:30.287Z"
+    }
+  ],
+  "knowledge": {
+    "patterns": [],
+    "architecture": [],
+    "conventions": []
+  },
+  "tools": [
+    "Write",
+    "TodoWrite"
+  ],
+  "nextActions": [
+    "Test pre-compact hook manually",
+    "Verify snapshot restoration flow",
+    "Document usage patterns"
+  ],
+  "phase": {
+    "current": "reconnaissance",
+    "completed": [],
+    "transitions": []
+  },
+  "reconnaissance": {
+    "filesAnalyzed": null,
+    "edgeCases": null,
+    "techDebt": null,
+    "scopeEstimation": null,
+    "branchingStrategy": null,
+    "storybook": null,
+    "risks": null,
+    "blindSpots": null
+  }
+}

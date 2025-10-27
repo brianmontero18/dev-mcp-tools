@@ -1,0 +1,696 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PHASE 2: CODE RECONNAISSANCE
+  
+  ⚠️  THIS IS THE MOST IMPORTANT PHASE ⚠️
+  
+  Mission: Understand code reality 100% before estimating or coding.
+  
+  This phase determines if the ticket is viable, needs refinement, or should be split.
+  WITHOUT reconnaissance → missed deadlines, broken code, rework.
+  WITH reconnaissance → accurate estimates, identified risks, confident implementation.
+  
+  Prerequisites: Phase 1 complete, user provided involved files
+  Next Phase: 3-development.xml (after user approves plan)
+-->
+
+<phase name="reconnaissance" id="2">
+  
+  <meta>
+    <mission>Understand code reality 100% before writing any code</mission>
+    <criticality>MOST IMPORTANT PHASE - determines task viability</criticality>
+    <duration>10-30 minutes</duration>
+    <roi>Saves 10x time by avoiding rework</roi>
+    <next-phase>development</next-phase>
+  </meta>
+
+  <critical-warning>
+    <![CDATA[
+⚠️  NEVER SKIP RECONNAISSANCE ⚠️
+
+Without reconnaissance:
+❌ Miss edge cases → bugs in production
+❌ Underestimate scope → missed deadlines
+❌ Break existing code → regressions
+❌ Add to tech debt → harder to maintain
+❌ Implement wrong solution → rework
+❌ Overlook design problems → technical debt grows
+
+With reconnaissance:
+✅ Know exactly what to change
+✅ Accurate time estimates
+✅ Edge cases identified upfront
+✅ Tech debt surfaced early
+✅ Can refine ticket before coding
+✅ Can negotiate scope with PM
+✅ Confident implementation
+✅ Identify blind spots before they become bugs
+
+This phase takes time, but SAVES 10x time by avoiding rework.
+    ]]>
+  </critical-warning>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 4: DEMAND INVOLVED FILES (TRANSITION FROM DISCOVERY) -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="4" priority="MUST" order="first">
+    <name>DEMAND Involved Files from User</name>
+    
+    <note>
+      This step was initiated in Discovery phase transition.
+      If reached here, user should have already provided files.
+      Validate immediately.
+    </note>
+    
+    <validation>
+      <tool>aurea.recon.validate_files_provided</tool>
+      <params>
+        <param name="files">[list of files user provided]</param>
+      </params>
+      <behavior>
+        If this throws error → user didn't provide files → STOP execution
+      </behavior>
+    </validation>
+    
+    <on-error>
+      <message>
+        <![CDATA[
+❌ No files provided. I cannot proceed with reconnaissance.
+
+Please provide:
+- Component files that need changes
+- Hook files involved
+- Utility/helper files
+- API handler files (if applicable)
+- Any other relevant files
+
+I will NOT proceed until files are provided.
+        ]]>
+      </message>
+      <action>STOP execution, wait for user response</action>
+    </on-error>
+    
+    <on-success>
+      <message>Files validated. Proceeding with analysis...</message>
+    </on-success>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 5: ANALYZE ALL INVOLVED FILES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="5" priority="MUST">
+    <name>Analyze ALL Involved Files</name>
+    
+    <substep id="5.1">
+      <name>Read every file user mentioned</name>
+      <commands>
+        <command>cat [file1]</command>
+        <command>cat [file2]</command>
+        <command>cat [file3]</command>
+        <note>Read EVERY file completely, don't skip</note>
+      </commands>
+    </substep>
+    
+    <substep id="5.2">
+      <name>Check related files (imports, dependencies)</name>
+      <commands>
+        <command>grep -r "ComponentName" src/</command>
+        <command>grep -r "hookName" src/</command>
+        <note>Find who imports/uses these files</note>
+      </commands>
+    </substep>
+    
+    <substep id="5.3">
+      <name>Check if tests exist</name>
+      <commands>
+        <command>ls [file].test.tsx 2>/dev/null || echo "⚠️  NO TEST"</command>
+        <note>For EACH file, check if test exists</note>
+      </commands>
+    </substep>
+    
+    <substep id="5.4">
+      <name>Check for hardcoded strings (i18n)</name>
+      <commands>
+        <command>grep -r '".*"' [file] | grep -v "import\|export\|className"</command>
+        <note>Find hardcoded user-facing strings</note>
+      </commands>
+    </substep>
+    
+    <substep id="5.5" priority="MUST">
+      <name>Get objective metrics</name>
+      <tool>aurea.recon.analyze_files</tool>
+      <params>
+        <param name="files">
+          [
+            "src/features/auth/components/LoginForm.tsx",
+            "src/features/auth/hooks/useAuth.ts",
+            "src/utils/validateEmail.ts"
+          ]
+        </param>
+      </params>
+      <returns>
+        <metric>LOC count per file</metric>
+        <metric>`any` types count</metric>
+        <metric>TODO/FIXME count</metric>
+        <metric>Test coverage (exists?)</metric>
+        <metric>Complexity score (0-10)</metric>
+      </returns>
+    </substep>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 6: DEEP ANALYSIS (FIND BLIND SPOTS) -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="6" priority="MUST">
+    <name>Deep Analysis - Find Blind Spots</name>
+    
+    <analysis-area name="code-quality">
+      <questions>
+        <question>Tech debt? (any types, complex logic, duplicated code)</question>
+        <question>Design clean or messy?</question>
+        <question>TODOs or FIXMEs present?</question>
+        <question>Error handling present?</question>
+      </questions>
+    </analysis-area>
+    
+    <analysis-area name="edge-cases" priority="CRITICAL">
+      <instruction>Look ACTIVELY for edge cases - don't assume they're handled</instruction>
+      <questions>
+        <question>What happens if API fails?</question>
+        <question>What if user input is invalid?</question>
+        <question>What if data is null/undefined?</question>
+        <question>What if user is offline?</question>
+        <question>What about race conditions?</question>
+        <question>What if concurrent requests?</question>
+        <question>What if component unmounts during async operation?</question>
+        <question>What if user clicks button multiple times rapidly?</question>
+        <question>What if form is submitted while previous request pending?</question>
+      </questions>
+      <note>This is THE most important analysis - missed edge cases = production bugs</note>
+    </analysis-area>
+    
+    <analysis-area name="missing-tests">
+      <questions>
+        <question>Do files have tests?</question>
+        <question>If modifying existing code, are tests outdated?</question>
+        <question>Do tests cover edge cases?</question>
+      </questions>
+    </analysis-area>
+    
+    <analysis-area name="i18n-coverage">
+      <questions>
+        <question>Are there hardcoded strings?</question>
+        <question>All locales covered? (en, es-PR, es-MX)</question>
+      </questions>
+    </analysis-area>
+    
+    <analysis-area name="dependencies">
+      <instruction>Find who uses this code</instruction>
+      <commands>
+        <command>grep -r "import.*ComponentName" src/</command>
+        <command>grep -r "hookName" src/</command>
+      </commands>
+      <questions>
+        <question>How many files depend on this?</question>
+        <question>Will changes break other features?</question>
+      </questions>
+    </analysis-area>
+    
+    <analysis-area name="tech-debt-design-problems">
+      <questions>
+        <question>Should this be refactored BEFORE adding feature?</question>
+        <question>Is current design extensible?</question>
+        <question>Will change make tech debt worse?</question>
+        <question>Are there design patterns being violated?</question>
+      </questions>
+    </analysis-area>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 7: RE-ESTIMATE SCOPE (BASED ON REALITY) -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="7" priority="MUST">
+    <name>Re-estimate Scope Based on Code Reality</name>
+    
+    <comparison>
+      <original-estimate>
+        <source>From ticket or initial thought</source>
+        <size>[Small/Medium/Large]</size>
+        <hours>[X] hours</hours>
+      </original-estimate>
+      
+      <after-reconnaissance>
+        <files-involved>[X] files</files-involved>
+        <total-loc>[Y] lines</total-loc>
+        <complexity>[metrics from aurea.recon.analyze_files]</complexity>
+        <tech-debt>[list issues found]</tech-debt>
+        <edge-cases>[list cases found]</edge-cases>
+        <missing-tests>[count]</missing-tests>
+        <new-estimate>
+          <size>[Small/Medium/Large]</size>
+          <hours>[Y] hours</hours>
+          <confidence>[High/Medium/Low]</confidence>
+        </new-estimate>
+      </after-reconnaissance>
+    </comparison>
+    
+    <scope-change>
+      <question>Did scope change?</question>
+      <options>
+        <option>Yes - grew (more complex than expected)</option>
+        <option>No - as expected</option>
+        <option>Yes - shrank (simpler than expected)</option>
+      </options>
+    </scope-change>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 7.5: DECIDE BRANCHING STRATEGY -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="7.5" priority="MUST">
+    <name>Decide Branching Strategy</name>
+    
+    <decision-tree>
+      
+      <case condition="small task (single file, &lt;1 hour)">
+        <strategy>Single branch directly to develop</strategy>
+        <example>
+          <command>git checkout -b feature/NT-1234-task-title</command>
+          <workflow>Develop → Commit → Push → PR to develop</workflow>
+        </example>
+        <result>1 branch, 1 PR</result>
+      </case>
+      
+      <case condition="medium/large task (multiple files, &gt;2 hours, multiple PRs)">
+        <strategy>Feature Branch strategy (release branch for story)</strategy>
+        <benefits>
+          <benefit>Small PRs = easier review, faster merge</benefit>
+          <benefit>Incremental delivery = merge low-risk components early</benefit>
+          <benefit>Context optimization = max context utilization per task</benefit>
+          <benefit>Keeps develop clean while WIP</benefit>
+        </benefits>
+        <example>
+          <command>git checkout -b feature/NT-1234-story-title</command>
+          <note>Main feature branch</note>
+          <command>git checkout -b feature/NT-1234-task-1-title</command>
+          <note>First subtask branch from feature branch</note>
+          <workflow>
+            1. Develop task 1 → PR to feature branch
+            2. Develop task 2 → PR to feature branch
+            3. Develop task 3 → PR to feature branch
+            4. Final PR: feature branch → develop
+          </workflow>
+        </example>
+        <result>1 feature branch + N task branches, N+1 PRs</result>
+      </case>
+      
+    </decision-tree>
+    
+    <pr-splitting-guidelines>
+      <separate-prs-for>
+        <case>Storybook components (low risk, can merge early)</case>
+        <case>Reusable hooks (if no dependencies)</case>
+        <case>Visual components not yet used in app</case>
+      </separate-prs-for>
+      
+      <group-related>
+        <case>Component + its test + i18n keys → one PR</case>
+        <case>Related hooks/utils that work together → one PR</case>
+      </group-related>
+    </pr-splitting-guidelines>
+    
+    <presentation-to-user>
+      <![CDATA[
+## Branching Strategy 🌿
+
+Based on reconnaissance:
+- This task is [Small/Medium/Large]
+- Involves [N] files, [M] components
+
+**Proposed Strategy**:
+- [ ] Single branch → develop (small, simple)
+- [ ] Feature Branch + [N] task branches (large, complex)
+
+**Proposed PRs** ([N] PRs):
+1. PR 1: [Storybook components] (can merge early, low risk)
+2. PR 2: [Component + test + i18n]
+3. PR 3: [Integration with existing code]
+
+Does this branching strategy work for you?
+      ]]>
+    </presentation-to-user>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 8: IDENTIFY BLIND SPOTS & RISKS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="8" priority="MUST">
+    <name>Identify Blind Spots, Risks, and Communicate to User</name>
+    
+    <presentation-to-user>
+      <![CDATA[
+## Reconnaissance Complete - Analysis 🔍
+
+**Metrics** (from aurea.recon.analyze_files):
+- [X] files, [Y] total LOC
+- [Z] `any` types found
+- [N] TODO/FIXME comments
+- [M] files without tests
+- Complexity: [avg score]/10
+
+**Blind Spots / Edge Cases I Found**:
+1. What happens if [scenario X]?
+2. Did you consider [edge case Y]?
+3. [Scenario Z] is not handled - is this intentional?
+
+**Tech Debt Found**:
+1. [File] has [N] `any` types (lines: [X, Y, Z])
+2. [File] has no error handling
+3. [File] has no tests
+4. [File] is [N] LOC (should be <150)
+
+**Design Concerns**:
+1. [Current design doesn't support X]
+2. [This change will increase complexity in Y]
+3. [Missing error boundaries]
+
+**Dependencies** ([N] files use this):
+- [File 1] imports this component
+- [File 2] uses this hook
+- [File 3] calls this utility
+
+**Risks**:
+1. [Impact level]: Changing this might break [Z feature]
+2. No rollback plan if this fails
+3. [Other specific risks identified]
+
+**Missing i18n**: [N] hardcoded strings found
+
+---
+
+**Options**:
+
+A. **Proceed as-is** (accept tech debt, estimated [X] hours)
+
+B. **Refactor first** (fix debt, then add feature - [Y] hours total)
+
+C. **Refine ticket** (scope changed significantly, discuss with PM)
+
+D. **Split into subtasks**:
+   - Task 1: [Refactor existing code]
+   - Task 2: [Add new feature]
+
+Which option do you prefer? Or do you have questions?
+      ]]>
+    </presentation-to-user>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 8.5: IDENTIFY STORYBOOK COMPONENTS (OPTIONAL) -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="8.5" priority="SHOULD">
+    <name>Identify Storybook Components</name>
+    
+    <check-storybook>
+      <command>ls -la .storybook/</command>
+      <command>cat package.json | grep storybook</command>
+      <note>Check if Storybook is configured</note>
+    </check-storybook>
+    
+    <identify-low-risk-components>
+      <criteria>
+        <criterion>UI components (Button, Card, Modal, Input)</criterion>
+        <criterion>Visual-only components (no business logic)</criterion>
+        <criterion>Components not yet used (no dependencies)</criterion>
+        <criterion>Reusable hooks (no side effects)</criterion>
+      </criteria>
+    </identify-low-risk-components>
+    
+    <benefits>
+      <benefit>0 risk = nothing uses it yet</benefit>
+      <benefit>Can merge to develop/main = frees up context</benefit>
+      <benefit>Storybook development = isolated, testable, visual QA</benefit>
+      <benefit>Team can review early = feedback loop</benefit>
+      <benefit>Incremental delivery = show progress</benefit>
+    </benefits>
+    
+    <presentation condition="storybook configured and low-risk components found">
+      <![CDATA[
+## Storybook Components Identified 📚
+
+**Low-risk components** (can develop/merge early):
+1. [ComponentName] - UI component, not yet used
+2. [HookName] - Reusable hook, no dependencies
+3. [UtilName] - Pure function, no side effects
+
+**Strategy**:
+- Develop in Storybook first (isolated)
+- Create separate PR (merge early, low risk)
+- Frees context for main feature work
+
+**Questions**:
+- Should I develop these in Storybook first?
+- Can I merge them before the main feature is done?
+      ]]>
+    </presentation>
+    
+    <skip condition="storybook not configured">
+      <note>Storybook not configured, skip this step</note>
+    </skip>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 9: NEGOTIATE WITH USER (ITERATIVE) -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="9" priority="MUST">
+    <name>Negotiate with User - Iterative Conversation</name>
+    
+    <note>
+      This is NORMAL and EXPECTED.
+      Discovering reality often changes the plan.
+      Have a back-and-forth conversation until consensus is reached.
+    </note>
+    
+    <possible-responses>
+      <response>"I didn't think about X case - good catch!"</response>
+      <response>"Let's refactor first, then add feature"</response>
+      <response>"Let's talk to PM about splitting this"</response>
+      <response>"Tech debt is acceptable, proceed"</response>
+      <response>"Can you clarify [specific finding]?"</response>
+    </possible-responses>
+    
+    <adapt>
+      Be flexible and adapt to user's decision.
+      The goal is informed decision-making, not dictating approach.
+    </adapt>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 10: UPDATE JIRA (IF NEEDED) -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="10" priority="SHOULD">
+    <name>Update Jira if Scope Changed</name>
+    
+    <condition>Scope changed significantly OR issues found</condition>
+    
+    <option name="A">
+      <action>Add comment to ticket</action>
+      <tool>aurea.jira.add_comment</tool>
+      <params>
+        <param name="ticket">NT-1234</param>
+        <param name="comment">Code reconnaissance findings: [summary]</param>
+      </params>
+    </option>
+    
+    <option name="B">
+      <action>Create subtasks</action>
+      <tool>aurea.jira.create_ticket</tool>
+      <params>
+        <param name="title">Refactor LoginForm (tech debt)</param>
+        <param name="type">Task</param>
+        <param name="parent">NT-1234</param>
+      </params>
+    </option>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CHECKPOINT 2: ANALYSIS COMPLETE -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <checkpoint id="CP2" priority="MUST">
+    <name>Analysis Complete</name>
+    
+    <verify>
+      <item checked="required">User provided files</item>
+      <item checked="required">All files read and analyzed</item>
+      <item checked="required">Metrics obtained (aurea.recon.analyze_files)</item>
+      <item checked="required">Edge cases identified</item>
+      <item checked="required">Tech debt surfaced</item>
+      <item checked="required">Dependencies mapped</item>
+      <item checked="required">Branching strategy decided</item>
+      <item checked="required">Storybook components identified (if applicable)</item>
+      <item checked="required">Risks communicated</item>
+      <item checked="required">User responded to findings</item>
+    </verify>
+    
+    <blocker priority="MUST NOT">
+      DO NOT code until user approves plan explicitly.
+    </blocker>
+    
+  </checkpoint>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 11: FINAL PLAN & APPROVAL -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="11" priority="MUST">
+    <name>Final Plan &amp; Approval</name>
+    
+    <presentation>
+      <![CDATA[
+## Final Reconnaissance Summary ✓
+
+**Ticket**: NT-[XXXX] - [Title]
+**Type**: [Feature/Bug/Task]
+**Original Estimate**: [X] hours
+**Revised Estimate**: [Y] hours
+**Confidence**: [High/Medium/Low]
+
+**Files Involved** ([N] files):
+- src/features/[...]/Component.tsx (238 LOC, complexity: 7/10)
+- src/features/[...]/hooks/useHook.ts (156 LOC, complexity: 4/10)
+- src/utils/helper.ts (45 LOC, complexity: 2/10)
+
+**Code Quality**:
+- ⚠️  [N] `any` types in [File]
+- ✅ [File] is well-typed
+- ❌ [File] has no tests
+- ⚠️  [N] TODO comments in [File]
+
+**Edge Cases Covered**:
+1. ✓ User offline → will show error
+2. ✓ API timeout → retry logic exists
+3. ✓ Invalid input → validator handles it
+4. ⚠️  MISSING: Concurrent submit handling
+
+**Tech Debt**:
+- [File] is [N] LOC (should be <150)
+- Missing error boundaries
+- [Other issues]
+
+**Dependencies** ([N] files use this):
+- [File 1]
+- [File 2]
+- [File 3]
+
+**Risks**:
+- ⚠️  [Impact level]: [Specific risk description]
+
+**Recommendation**: [Proceed / Refactor first / Split tasks / Refine ticket]
+
+**Implementation Plan** (if proceeding):
+1. [Step 1]
+2. [Step 2]
+3. [Step 3]
+
+Do you approve this plan?
+      ]]>
+    </presentation>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CHECKPOINT 3: APPROVAL RECEIVED -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <checkpoint id="CP3" priority="MUST">
+    <name>Approval Received</name>
+    
+    <blocker priority="MUST NOT">
+      DO NOT WRITE CODE until user explicitly says:
+      - "Approved, proceed"
+      - "Yes, go ahead"
+      - "Let's do it"
+      - Or similar explicit approval
+    </blocker>
+    
+    <on-approval>
+      <message>Approval received. Loading development phase...</message>
+      <tool>aurea.docs.load_phase</tool>
+      <params>
+        <param name="phase">development</param>
+      </params>
+      <next>Continue to Phase 3: Development</next>
+    </on-approval>
+    
+  </checkpoint>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CRITICAL RULES FOR THIS PHASE -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <critical-rules>
+    <rule priority="MUST NOT">NEVER proceed without user providing files</rule>
+    <rule priority="MUST NOT">NEVER skip reading all involved files</rule>
+    <rule priority="MUST NOT">NEVER assume edge cases are covered</rule>
+    <rule priority="MUST NOT">NEVER proceed if major tech debt found without negotiating first</rule>
+    <rule priority="MUST NOT">NEVER skip calling aurea.recon.analyze_files</rule>
+    <rule priority="MUST">ALWAYS validate files with aurea.recon.validate_files_provided</rule>
+    <rule priority="MUST">ALWAYS read EVERY file user mentions</rule>
+    <rule priority="MUST">ALWAYS look actively for blind spots and edge cases</rule>
+    <rule priority="MUST">ALWAYS re-estimate scope after seeing code</rule>
+    <rule priority="MUST">ALWAYS identify tech debt and design problems</rule>
+    <rule priority="MUST">ALWAYS map dependencies (who uses this code?)</rule>
+    <rule priority="MUST">ALWAYS negotiate with user if issues found</rule>
+    <rule priority="MUST">ALWAYS have iterative conversation about risks</rule>
+  </critical-rules>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- SUMMARY -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <summary>
+    <phase-goal>
+      Understand code reality 100% to make informed decisions.
+    </phase-goal>
+    
+    <key-outputs>
+      <output>All files analyzed with objective metrics</output>
+      <output>Edge cases identified</output>
+      <output>Tech debt surfaced</output>
+      <output>Dependencies mapped</output>
+      <output>Scope re-estimated based on reality</output>
+      <output>Branching strategy decided</output>
+      <output>Risks communicated</output>
+      <output>User-approved implementation plan</output>
+    </key-outputs>
+    
+    <duration>10-30 minutes</duration>
+    
+    <roi>Saves 10x time by avoiding rework</roi>
+    
+    <next-phase>
+      Development (after explicit user approval)
+    </next-phase>
+  </summary>
+
+</phase>
+

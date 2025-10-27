@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CONTEXT SNAPSHOTS (GCC - Git-Context-Controller)
+  
+  System for preserving development context across sessions using git-like snapshot versioning.
+  
+  Load on-demand during development phase when manual snapshot creation is needed.
+-->
+
+<guide name="context-snapshots" topic="Git-Context-Controller (GCC)">
+  
+  <meta>
+    <purpose>Preserve development context across sessions</purpose>
+    <when-to-load>Development phase, when creating manual snapshots</when-to-load>
+    <note>Automatic snapshots via PreCompact hook if configured</note>
+  </meta>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- PROBLEM IT SOLVES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <problem-solved>
+    <without-gcc>
+      <issue>Context lost when compaction occurs</issue>
+      <issue>Lose progress when terminal closes</issue>
+      <issue>Forget what you were doing after time away</issue>
+      <issue>Can't review work history</issue>
+      <issue>No cross-session continuity</issue>
+    </without-gcc>
+    
+    <with-gcc>
+      <benefit>Context persists across sessions</benefit>
+      <benefit>Restore work after terminal closes</benefit>
+      <benefit>Review what was done weeks ago</benefit>
+      <benefit>Cross-worktree aware</benefit>
+      <benefit>Host-agnostic (works with any LLM tool)</benefit>
+    </with-gcc>
+  </problem-solved>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- ARCHITECTURE -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <architecture>
+    <![CDATA[
+.claude/
+├── snapshots/                    # Git-root based (worktree-safe)
+│   ├── main/
+│   │   └── main-v1-2025-10-08.json
+│   ├── develop/
+│   │   └── develop-v1-2025-10-08.json
+│   └── feature-NT-1234-login/
+│       ├── login-started-2025-10-08-14-30.json
+│       ├── login-completed-2025-10-08-16-45.json
+│       └── login-tests-2025-10-09-10-15.json
+└── hooks/
+    ├── pre-compact.js            # Auto-snapshot before compaction
+    ├── context-utils.js          # Core GCC logic
+    └── notification.js           # User notifications
+    ]]>
+    
+    <key-features>
+      <feature>Git-root aware: Snapshots stored at repository root (shared across worktrees)</feature>
+      <feature>Parent tracking: Each snapshot links to previous (git-like history)</feature>
+      <feature>Branch-specific: Snapshots organized by branch</feature>
+      <feature>Worktree-safe: Multiple worktrees share same snapshot storage</feature>
+    </key-features>
+  </architecture>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- MCP TOOLS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <mcp-tools>
+    
+    <tool name="aurea.context.create_snapshot">
+      <purpose>Create manual snapshot</purpose>
+      <when>
+        <case>Major milestone reached</case>
+        <case>Switching tasks</case>
+        <case>Found blocker</case>
+        <case>End of session</case>
+      </when>
+      <params>
+        <param name="summary" required="true">Brief session summary</param>
+        <param name="status" required="true">
+          <field>inProgress: string[]</field>
+          <field>completed: string[]</field>
+          <field>blocked: string[]</field>
+          <field>modified: string[]</field>
+        </param>
+        <param name="dependencies" required="false">Critical dependencies</param>
+        <param name="decisions" required="false">Key decisions made</param>
+        <param name="knowledge" required="false">Patterns/conventions learned</param>
+        <param name="nextActions" required="false">Next steps</param>
+        <param name="notes" required="false">Additional notes</param>
+      </params>
+    </tool>
+    
+    <tool name="aurea.context.read_snapshot">
+      <purpose>Read latest or specific snapshot</purpose>
+      <when>Start of session to restore previous work</when>
+      <params>
+        <param name="branch" required="false">Branch name (defaults to current)</param>
+        <param name="id" required="false">Specific snapshot ID (defaults to latest)</param>
+      </params>
+      <returns>Full snapshot with status, decisions, files modified</returns>
+    </tool>
+    
+    <tool name="aurea.context.list_snapshots">
+      <purpose>List snapshot history</purpose>
+      <when>Review session history or find specific snapshot</when>
+      <params>
+        <param name="branch" required="false">Branch name (defaults to current)</param>
+        <param name="limit" required="false">Max number of snapshots to return</param>
+      </params>
+      <returns>Snapshot history with timestamps, summaries, status counts</returns>
+    </tool>
+    
+    <tool name="aurea.context.summarize_snapshots">
+      <purpose>Aggregate multiple snapshots</purpose>
+      <when>Returning to work after time away</when>
+      <params>
+        <param name="branch" required="false">Branch name (defaults to current)</param>
+        <param name="count" required="false">Number of recent snapshots</param>
+        <param name="since" required="false">ISO timestamp - snapshots after this date</param>
+      </params>
+      <returns>Consolidated summary of work across sessions</returns>
+    </tool>
+    
+  </mcp-tools>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- USAGE EXAMPLES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <usage-examples>
+    
+    <example name="create-manual-snapshot">
+      <description>Create snapshot when milestone reached</description>
+      <code>
+        <![CDATA[
+aurea.context.create_snapshot({
+  summary: "Completed LoginForm component",
+  status: {
+    inProgress: ["Write tests"],
+    completed: ["LoginForm UI", "Validation logic", "Error handling"],
+    blocked: [],
+    modified: ["src/components/LoginForm.tsx", "src/hooks/useAuth.ts"]
+  },
+  nextActions: ["Write unit tests", "Add i18n keys", "Update Storybook"],
+  decisions: [
+    {
+      decision: "Used Zod for validation instead of custom logic",
+      rationale: "Zod provides better TypeScript integration and is already in project"
+    }
+  ],
+  notes: "User requested we skip email validation for now (will add later)"
+})
+        ]]>
+      </code>
+    </example>
+    
+    <example name="restore-context">
+      <description>At start of session, check for snapshots</description>
+      <code>
+        <![CDATA[
+// List snapshots
+aurea.context.list_snapshots()
+// Shows history
+
+// If snapshots exist, offer:
+// A) Restore last session
+// B) Review session history (summarize)
+// C) Start fresh
+
+// If user chooses A:
+aurea.context.read_snapshot()
+// Loads latest snapshot with full context
+
+// If user chooses B:
+aurea.context.summarize_snapshots({ count: 5 })
+// Summarizes last 5 sessions
+        ]]>
+      </code>
+    </example>
+    
+    <example name="review-work-history">
+      <description>See what was done in the past</description>
+      <code>
+        <![CDATA[
+// List all snapshots for branch
+aurea.context.list_snapshots()
+
+// Summarize last 10 sessions
+aurea.context.summarize_snapshots({ count: 10 })
+
+// Summarize sessions since specific date
+aurea.context.summarize_snapshots({ since: "2025-10-01T00:00:00Z" })
+
+// Read specific snapshot
+aurea.context.read_snapshot({ id: "login-completed-2025-10-08-16-45" })
+        ]]>
+      </code>
+    </example>
+    
+  </usage-examples>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- SNAPSHOT FORMAT -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <snapshot-format>
+    <![CDATA[
+{
+  "id": "login-completed-2025-10-08-16-45",
+  "parent": "login-started-2025-10-08-14-30",
+  "branch": "feature/NT-1234-login",
+  "timestamp": "2025-10-08T16:45:23.456Z",
+  "gitRoot": "/Users/user/projects/nauta-view",
+  "summary": "Completed LoginForm component",
+
+  "status": {
+    "inProgress": ["Write tests"],
+    "completed": ["LoginForm UI", "Validation logic"],
+    "blocked": [],
+    "modified": ["src/components/LoginForm.tsx"]
+  },
+
+  "dependencies": {
+    "critical": ["React 18", "Zod"],
+    "integrations": ["Supabase Auth"],
+    "hooks": []
+  },
+
+  "decisions": [
+    {
+      "decision": "Used Zod for validation",
+      "rationale": "Better TypeScript integration",
+      "impact": "High"
+    }
+  ],
+
+  "knowledge": {
+    "patterns": ["TDD", "KISS"],
+    "architecture": ["Feature branches"],
+    "conventions": ["Conventional commits"]
+  },
+
+  "nextActions": ["Write tests", "Add i18n keys"],
+  "notes": "Skip email validation for now"
+}
+    ]]>
+  </snapshot-format>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- GIT WORKTREE WORKFLOW -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <worktree-workflow>
+    
+    <why-worktrees>
+      Multiple features in parallel = multiple worktrees:
+      - Each worktree = separate Claude Code session
+      - Work on multiple features simultaneously
+      - No branch switching (no state loss)
+    </why-worktrees>
+    
+    <how-it-works>
+      <![CDATA[
+# Create worktree for feature
+git worktree add ../nauta-feature-login feature/NT-1234-login
+
+# Open Claude Code in worktree
+cd ../nauta-feature-login
+code .
+
+# Work in this worktree
+# Snapshots saved to .claude/snapshots/feature-NT-1234-login/
+      ]]>
+      
+      <note>Snapshots are shared across all worktrees (git-root based)</note>
+      <note>Snapshot in worktree A → visible in worktree B</note>
+      <note>Same branch = same snapshot history</note>
+      <note>Cross-worktree continuity guaranteed</note>
+    </how-it-works>
+    
+    <example-multi-worktree>
+      <![CDATA[
+nauta-view/                        # Main worktree (develop)
+├── .claude/
+│   └── snapshots/
+│       ├── develop/
+│       ├── feature-NT-1234-login/
+│       └── feature-NT-5678-dashboard/
+
+../nauta-login/                    # Worktree 1 (feature/NT-1234-login)
+└── [shares .claude/snapshots/]
+
+../nauta-dashboard/                # Worktree 2 (feature/NT-5678-dashboard)
+└── [shares .claude/snapshots/]
+      ]]>
+      
+      <note>All worktrees read/write to same snapshot storage</note>
+    </example-multi-worktree>
+    
+  </worktree-workflow>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- BEST PRACTICES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <best-practices>
+    
+    <do priority="SHOULD">
+      <practice>Create snapshot before switching tasks</practice>
+      <practice>Create snapshot when blocked</practice>
+      <practice>Let hook create snapshots automatically</practice>
+      <practice>Review history when returning after time away</practice>
+      <practice>Use worktrees for parallel work</practice>
+    </do>
+    
+    <dont priority="SHOULD NOT">
+      <practice>Create snapshot every 5 minutes (too frequent)</practice>
+      <practice>Forget to check context history at start of session</practice>
+      <practice>Ignore snapshot restoration offer from discovery phase</practice>
+    </dont>
+    
+  </best-practices>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CONTEXT SNAPSHOT VS HOST COMPACTION -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <comparison>
+    <table>
+      <row>
+        <cell>Feature</cell>
+        <cell>Host Compaction</cell>
+        <cell>GCC Snapshot</cell>
+      </row>
+      <row>
+        <cell>Format</cell>
+        <cell>Text summary (unstructured)</cell>
+        <cell>JSON (structured)</cell>
+      </row>
+      <row>
+        <cell>Accessibility</cell>
+        <cell>Internal state (not accessible)</cell>
+        <cell>Filesystem (programmatically accessible)</cell>
+      </row>
+      <row>
+        <cell>Cross-session</cell>
+        <cell>Lost when terminal closes</cell>
+        <cell>Persists across sessions</cell>
+      </row>
+      <row>
+        <cell>Host-agnostic</cell>
+        <cell>Claude Code specific</cell>
+        <cell>Works with any host</cell>
+      </row>
+      <row>
+        <cell>Historical review</cell>
+        <cell>Not available</cell>
+        <cell>Full history</cell>
+      </row>
+      <row>
+        <cell>Worktree-aware</cell>
+        <cell>No</cell>
+        <cell>Yes</cell>
+      </row>
+    </table>
+    
+    <note>They complement each other</note>
+    <explanation>
+      - Host compaction = compress conversation (internal)
+      - GCC snapshot = preserve context (external, persistent)
+    </explanation>
+  </comparison>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- SUMMARY -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <summary>
+    <provides>
+      <item>Persistent context snapshots (JSON)</item>
+      <item>Cross-session continuity</item>
+      <item>Worktree-aware storage</item>
+      <item>Historical review across sessions</item>
+      <item>Host-agnostic (Claude Code, Cursor, etc.)</item>
+    </provides>
+    
+    <use-when>
+      <case>Starting new session (restore context)</case>
+      <case>Switching tasks (preserve state)</case>
+      <case>Found blocker (document findings)</case>
+      <case>Returning after time away (review history)</case>
+      <case>Working with worktrees (shared context)</case>
+    </use-when>
+    
+    <metaphor>It's like git for your development context.</metaphor>
+  </summary>
+
+</guide>
+

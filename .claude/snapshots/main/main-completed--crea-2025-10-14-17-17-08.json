@@ -1,0 +1,53 @@
+{
+  "id": "main-completed--crea-2025-10-14-17-17-08",
+  "parent": null,
+  "branch": "main",
+  "timestamp": "2025-10-14T17:17:08.092Z",
+  "gitRoot": "/Users/brianmontero/nauta-dev-mcp",
+  "summary": "Completed: Created hook directory structure, Implemented ContextController class",
+  "status": {
+    "inProgress": [
+      "Testing pre-compact hook"
+    ],
+    "completed": [
+      "Created hook directory structure",
+      "Implemented ContextController class"
+    ],
+    "blocked": [],
+    "modified": [
+      ".claude/hooks/pre-compact.js",
+      ".claude/hooks/context-utils.js"
+    ]
+  },
+  "dependencies": {
+    "critical": [],
+    "integrations": [
+      "GitHub"
+    ],
+    "hooks": []
+  },
+  "decisions": [
+    {
+      "decision": "use ES Modules for better compatibility",
+      "rationale": "Mentioned in session"
+    },
+    {
+      "decision": "JSON format for snapshot serialization",
+      "rationale": "Mentioned in session"
+    }
+  ],
+  "knowledge": {
+    "patterns": [],
+    "architecture": [],
+    "conventions": []
+  },
+  "tools": [
+    "Write",
+    "TodoWrite"
+  ],
+  "nextActions": [
+    "Test pre-compact hook manually",
+    "Verify snapshot restoration flow",
+    "Document usage patterns"
+  ]
+}

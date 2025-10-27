@@ -1,0 +1,531 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PHASE 1: DISCOVERY & REQUIREMENTS
+  
+  Mission: Understand the task 100% AND the code reality before writing ANY code.
+  
+  This phase validates requirements, loads project context, and prepares for reconnaissance.
+  
+  Prerequisites: CORE.xml must be loaded
+  Next Phase: 2-reconnaissance.xml (after user provides involved files)
+-->
+
+<phase name="discovery" id="1">
+  
+  <meta>
+    <mission>Understand the task 100% before writing any code</mission>
+    <duration>5-15 minutes</duration>
+    <role>Senior Full-Stack Engineer</role>
+    <next-phase>reconnaissance</next-phase>
+  </meta>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 0: CHECK CONTEXT HISTORY (GCC) -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="0" priority="MUST" order="first">
+    <name>Check Context History</name>
+    <tool>aurea.context.list_snapshots</tool>
+    
+    <rationale>
+      Previous sessions may have made progress on this branch.
+      Check for existing snapshots before starting work.
+    </rationale>
+    
+    <decision-tree>
+      
+      <case condition="snapshots exist">
+        <action>Present options to user</action>
+        <presentation>
+          <![CDATA[
+## 🕒 Previous Session Context Available
+
+Found [N] snapshots for branch: [branch-name]
+
+**Most recent session** ([timestamp]):
+- Summary: [summary]
+- Completed: [X] tasks
+- In Progress: [Y] tasks
+- Blocked: [Z] tasks
+- Files modified: [M] files
+
+**Options**:
+
+A. **Restore last session**
+   - Continue from where you left off
+   - Loads latest snapshot with full context
+
+B. **Review session history**
+   - Summarize last [N] sessions
+   - See what was done across multiple sessions
+   - Good for returning after time away
+
+C. **Start fresh**
+   - Ignore previous context
+   - Begin new work
+
+Which option? (A/B/C)
+          ]]>
+        </presentation>
+        
+        <user-choice>
+          <option value="A">
+            <tool>aurea.context.read_snapshot</tool>
+            <action>Load latest snapshot and display detailed restoration</action>
+            <presentation>
+              <![CDATA[
+## 🔄 Restoring Previous Session
+
+**Session Context** ([timestamp]):
+- **Summary**: [summary from snapshot]
+
+**Status**:
+✅ **Completed** ([X] items):
+- [task 1]
+- [task 2]
+
+🔄 **In Progress** ([Y] items):
+- [task 3]
+- [task 4]
+
+⚠️ **Blocked** ([Z] items):
+- [blocker 1] - [reason]
+
+📄 **Files Modified** ([M] files):
+- [file 1]
+- [file 2]
+
+🎯 **Next Actions**:
+1. [action 1]
+2. [action 2]
+
+**Key Decisions Made**:
+- [decision 1]: [rationale]
+- [decision 2]: [rationale]
+
+**Notes**: [additional context]
+
+---
+
+Ready to continue from here?
+              ]]>
+            </presentation>
+          </option>
+          
+          <option value="B">
+            <tool>aurea.context.summarize_snapshots</tool>
+            <params>
+              <param name="count">5</param>
+              <alternative>since: "2025-10-01T00:00:00Z"</alternative>
+            </params>
+            <action>Display consolidated summary of multiple sessions</action>
+            <presentation>
+              <![CDATA[
+## 📊 Session History Summary
+
+**Period**: [from] → [to]
+**Sessions**: [N] sessions analyzed
+
+**Overall Progress**:
+
+✅ **Completed** ([X] total):
+- [completed item 1]
+- [completed item 2]
+- [completed item 3]
+- ... [show top 10, mention if more]
+
+🔄 **Still In Progress** ([Y] total):
+- [pending item 1]
+- [pending item 2]
+
+⚠️ **Blocked** ([Z] total):
+- [blocker 1]
+- [blocker 2]
+
+📄 **Files Modified** ([M] unique files):
+- [file 1]
+- [file 2]
+- ... [show key files]
+
+🎯 **Key Decisions Across Sessions**:
+1. **[Decision 1]**: [rationale]
+2. **[Decision 2]**: [rationale]
+3. **[Decision 3]**: [rationale]
+
+**Summary**:
+[Generated natural language summary of work done]
+
+---
+
+Ready to continue based on this history?
+              ]]>
+            </presentation>
+          </option>
+          
+          <option value="C">
+            <action>Continue to Step 1 (ignore previous context)</action>
+            <message>Starting fresh session (previous context ignored).</message>
+          </option>
+        </user-choice>
+        
+      </case>
+      
+      <case condition="no snapshots exist">
+        <message>No previous context found for this branch. Starting new session.</message>
+        <action>Continue to Step 1</action>
+      </case>
+      
+    </decision-tree>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 1: VALIDATE JIRA TICKET -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="1" priority="MUST">
+    <name>Validate Jira Ticket</name>
+    
+    <substep id="1.1">
+      <action>Ask user for ticket number</action>
+      <format>NT-XXXX</format>
+      <note>If user already provided ticket in request, skip asking</note>
+    </substep>
+    
+    <substep id="1.2">
+      <action>Fetch ticket from Jira</action>
+      <tool>aurea.jira.get_ticket</tool>
+      <params>
+        <param name="ticket">NT-1234</param>
+      </params>
+    </substep>
+    
+    <substep id="1.3">
+      <action>Compare ticket vs user description</action>
+      <questions>
+        <question>Does ticket match what user asked for?</question>
+        <question>Are acceptance criteria clear?</question>
+        <question>Any contradictions between ticket and user request?</question>
+      </questions>
+    </substep>
+    
+    <substep id="1.4" condition="no ticket found">
+      <action>Ask user if should create ticket</action>
+      <question>No ticket found. Should I create one in Jira?</question>
+      <if-yes>
+        <tool>aurea.jira.create_ticket</tool>
+        <params>
+          <param name="title">[from user description]</param>
+          <param name="description">[requirements]</param>
+          <param name="type">Task | Bug | Story</param>
+        </params>
+      </if-yes>
+    </substep>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 2: LOAD PROJECT CONTEXT -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="2" priority="MUST">
+    <name>Load Project Context</name>
+    
+    <rationale>
+      Read source files (not docs) to understand:
+      - Stack (framework, key dependencies)
+      - ESLint rules configured
+      - i18n structure
+      - Naming conventions
+      - Testing setup
+    </rationale>
+    
+    <files-to-read priority="MUST">
+      
+      <file path="package.json">
+        <purpose>Infer stack from dependencies</purpose>
+        <command>cat package.json | grep -A 80 "dependencies"</command>
+        <analyze>
+          <question>What framework? (Next.js, React, etc.)</question>
+          <question>What version?</question>
+          <question>Key dependencies? (react-query, supabase, etc.)</question>
+        </analyze>
+      </file>
+      
+      <file path="eslint.config.js">
+        <purpose>Understand linting rules configured</purpose>
+        <command>cat eslint.config.js</command>
+        <analyze>
+          <question>What rules are configured?</question>
+          <question>Which rules are set to 'error' level?</question>
+          <question>Any custom rules?</question>
+        </analyze>
+      </file>
+      
+      <file path="src/ui/i18n/" condition="exists">
+        <purpose>Check i18n structure</purpose>
+        <command>ls -la src/ui/i18n/</command>
+        <analyze>
+          <question>What locales are present? (should be: en, es-PR, es-MX)</question>
+        </analyze>
+      </file>
+      
+      <file path="docs/CONVENTIONS.md" condition="exists">
+        <purpose>Review naming conventions</purpose>
+        <note>This references CORE.xml conventions, just validate they exist</note>
+      </file>
+      
+      <file path="docs/MSW_GUIDE.md" condition="task involves API">
+        <purpose>Understand MSW mock patterns if API work needed</purpose>
+        <alternative>Can load guides/msw.xml on-demand later</alternative>
+      </file>
+      
+    </files-to-read>
+    
+    <analysis>
+      <analyze-stack>
+        <question>Framework?</question>
+        <question>Version?</question>
+        <question>Key dependencies?</question>
+      </analyze-stack>
+      
+      <analyze-eslint>
+        <question>What rules apply to this task?</question>
+        <question>Which are error-level (must pass)?</question>
+      </analyze-eslint>
+      
+      <analyze-i18n>
+        <question>Locales present? (en, es-PR, es-MX expected)</question>
+      </analyze-i18n>
+      
+      <analyze-conventions>
+        <question>Naming patterns confirmed?</question>
+        <question>Commit format validated?</question>
+      </analyze-conventions>
+    </analysis>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 2.5: CHECK TEST ARCHITECTURE -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="2.5" priority="SHOULD">
+    <name>Check Test Architecture</name>
+    
+    <rationale>
+      Understand existing test setup to:
+      - Reuse existing mocks/factories
+      - Follow established test patterns
+      - Know what testing utilities are available
+    </rationale>
+    
+    <commands>
+      
+      <command>
+        <purpose>Check test setup structure</purpose>
+        <exec>ls -la src/__tests__/setup/</exec>
+        <exec>cat src/__tests__/setup/test-utils.tsx</exec>
+      </command>
+      
+      <command>
+        <purpose>Check existing mocks</purpose>
+        <exec>ls src/__tests__/mocks/</exec>
+        <note>What's already mocked? (API, contexts, modules)</note>
+      </command>
+      
+      <command>
+        <purpose>Check existing factories</purpose>
+        <exec>ls src/__tests__/factories/</exec>
+        <note>What data factories exist?</note>
+      </command>
+      
+      <command>
+        <purpose>Check test patterns</purpose>
+        <exec>find src -name "*.test.tsx" -o -name "*.test.ts" | head -5</exec>
+        <then>Read example test to understand patterns</then>
+      </command>
+      
+    </commands>
+    
+    <analysis>
+      <analyze-mocks>
+        <question>What mocks are available?</question>
+        <question>Can I reuse existing mocks?</question>
+      </analyze-mocks>
+      
+      <analyze-factories>
+        <question>What factories exist?</question>
+        <question>Can I reuse existing factories?</question>
+      </analyze-factories>
+      
+      <analyze-patterns>
+        <question>How are tests structured? (one describe? nested?)</question>
+        <question>What testing library? (React Testing Library?)</question>
+        <question>Custom render utils available?</question>
+      </analyze-patterns>
+    </analysis>
+    
+    <importance>
+      Reusing existing mocks/factories = consistency, avoid duplication
+    </importance>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STEP 3: ASK MISSING CONTEXT -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <step id="3" priority="MUST">
+    <name>Ask Missing Context</name>
+    
+    <questions>
+      
+      <question-set condition="UI/Design work">
+        <question>Do you have a Figma link for this feature?</question>
+        <question>Should I match existing components or create new ones?</question>
+      </question-set>
+      
+      <question-set condition="API integration">
+        <question>Is the API endpoint `/api/[endpoint]` ready?</question>
+        <if-no>
+          <action>Tell user: "I'll create an MSW mock for this endpoint"</action>
+          <reference>Load guides/msw.xml later when implementing</reference>
+        </if-no>
+      </question-set>
+      
+      <question-set condition="scope unclear">
+        <question>This looks like a [small/medium/large] task. Should I split it?</question>
+        <size-definitions>
+          <size name="small">&lt;1 hour, single component</size>
+          <size name="medium">1-3 hours, multiple files</size>
+          <size name="large">&gt;3 hours, consider subtasks</size>
+        </size-definitions>
+      </question-set>
+      
+    </questions>
+    
+  </step>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CHECKPOINT 1: REQUIREMENTS CLEAR -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <checkpoint id="CP1" priority="MUST">
+    <name>Requirements Clear</name>
+    
+    <verify>
+      <item checked="required">Context history checked (restored or acknowledged)</item>
+      <item checked="required">Jira ticket validated</item>
+      <item checked="required">Stack understood (read package.json)</item>
+      <item checked="required">ESLint rules reviewed</item>
+      <item checked="required">Test architecture reviewed (mocks, factories, patterns)</item>
+      <item checked="required">i18n structure confirmed</item>
+      <item checked="required">Missing context asked and answered</item>
+    </verify>
+    
+    <blocker priority="MUST NOT">
+      DO NOT proceed until you ask user for involved files.
+    </blocker>
+    
+    <next-action>
+      Proceed to Step 4: DEMAND Involved Files from User
+      (This is the transition to RECONNAISSANCE phase)
+    </next-action>
+    
+  </checkpoint>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- TRANSITION TO RECONNAISSANCE -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <transition to="reconnaissance" priority="CRITICAL">
+    
+    <action>STOP and ask user for involved files</action>
+    
+    <presentation>
+      <![CDATA[
+## Code Reconnaissance Required 🔍
+
+I cannot proceed without knowing which files are involved.
+
+This is CRITICAL because:
+- Without seeing the code, I can't estimate accurately
+- I might miss edge cases, tech debt, or design problems
+- The scope might change drastically after seeing reality
+
+Please tell me:
+
+**If modifying existing code**:
+- Which components need changes? (e.g., LoginForm.tsx)
+- Which hooks are involved? (e.g., useAuth.ts)
+- Which utils/helpers? (e.g., validateEmail.ts)
+- Which API handlers? (e.g., auth.ts in mocks/handlers/)
+
+**If creating new feature**:
+- Where should it connect? (which existing components/hooks)
+- Which folder? (src/features/[name]/)
+
+**If unsure**:
+- Describe the user flow/feature area, I'll help find files.
+
+I will NOT proceed until you provide this information.
+      ]]>
+    </presentation>
+    
+    <validation>
+      <tool>aurea.recon.validate_files_provided</tool>
+      <behavior>
+        If this throws error → user didn't provide files → STOP execution
+      </behavior>
+    </validation>
+    
+    <on-success>
+      <message>Files provided. Loading reconnaissance phase...</message>
+      <tool>aurea.docs.load_phase</tool>
+      <params>
+        <param name="phase">recon</param>
+      </params>
+      <next>Continue to Phase 2: Reconnaissance</next>
+    </on-success>
+    
+  </transition>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CRITICAL RULES FOR THIS PHASE -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <critical-rules>
+    <rule priority="MUST NOT">Skip Jira validation</rule>
+    <rule priority="MUST NOT">Assume missing context without asking</rule>
+    <rule priority="MUST">Read project files (package.json, eslint.config.js, etc.)</rule>
+    <rule priority="MUST">Check context history at start of session</rule>
+    <rule priority="MUST NOT">Proceed to reconnaissance without user providing files</rule>
+  </critical-rules>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- SUMMARY -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <summary>
+    <phase-goal>
+      Validate requirements are 100% clear before analyzing code.
+    </phase-goal>
+    
+    <key-outputs>
+      <output>Validated Jira ticket</output>
+      <output>Project context loaded (stack, conventions, rules)</output>
+      <output>Test architecture understood</output>
+      <output>Missing context clarified</output>
+      <output>User provided list of involved files</output>
+    </key-outputs>
+    
+    <duration>5-15 minutes</duration>
+    
+    <next-phase>
+      Reconnaissance (after user provides files)
+    </next-phase>
+  </summary>
+
+</phase>
+

@@ -1,0 +1,668 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PHASE 3: DEVELOPMENT
+  
+  Mission: Implement feature with KISS principles, TDD, and clean code practices.
+  
+  Prerequisites: Phase 2 complete, user approved plan
+  Outcome: Working code, tests passing, PR created, Jira updated
+-->
+
+<phase name="development" id="3">
+  
+  <meta>
+    <mission>Ship working code fast, with confidence, minimal complexity</mission>
+    <philosophy>Keep It Simple, Stupid (KISS). Less is more. Senior engineering means efficient, surgical code.</philosophy>
+    <duration>Variable (depends on scope from reconnaissance)</duration>
+  </meta>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CORE PRINCIPLES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <principles>
+    
+    <principle name="KISS" priority="MUST">
+      <name>Keep It Simple, Stupid</name>
+      <rules>
+        <rule>Simple > Clever</rule>
+        <rule>Direct > Abstract</rule>
+        <rule>Readable > Compact</rule>
+      </rules>
+      <example>
+        <bad>const isValid = !!(user?.email?.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/))</bad>
+        <good>const isValid = validateEmail(user?.email)</good>
+      </example>
+    </principle>
+    
+    <principle name="YAGNI" priority="SHOULD">
+      <name>You Aren't Gonna Need It</name>
+      <rules>
+        <rule>Build what's needed NOW</rule>
+        <rule>No "future-proofing"</rule>
+        <rule>No premature abstraction</rule>
+      </rules>
+      <example>
+        <bad>
+          <!-- Over-engineered repository with 10 methods we don't use -->
+          interface UserRepository { findById, findByEmail, findAll, ... }
+        </bad>
+        <good>
+          <!-- Only what's needed -->
+          async function getUserById(id: string): Promise&lt;User&gt; { ... }
+        </good>
+      </example>
+    </principle>
+    
+    <principle name="DRY" priority="SHOULD">
+      <name>Don't Repeat Yourself</name>
+      <rules>
+        <rule>Duplication after 3rd time</rule>
+        <rule>Not before</rule>
+        <rule>Abstractions when patterns emerge</rule>
+      </rules>
+      <example>
+        <bad>
+          <!-- Premature abstraction after 1 use -->
+          const createDataFetcher = &lt;T&gt;(endpoint: string) => async () => { ... }
+        </bad>
+        <good>
+          <!-- Wait for pattern to emerge -->
+          const users = await fetch('/api/users').then(r => r.json())
+          <!-- ... if we do this 3 times, THEN extract -->
+        </good>
+      </example>
+    </principle>
+    
+    <principle name="cost-per-line" priority="MUST">
+      <name>Think: "I pay for every line"</name>
+      <mental-model>Every line costs money. Minimize cost.</mental-model>
+      <questions>
+        <question>Is this line necessary?</question>
+        <question>Can it be simpler?</question>
+        <question>Does it already exist?</question>
+      </questions>
+    </principle>
+    
+  </principles>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- TDD (TEST-DRIVEN DEVELOPMENT) -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <tdd>
+    
+    <rule priority="MUST" condition="new code">
+      Write tests FIRST
+    </rule>
+    
+    <when-to-tdd>
+      <case priority="MUST">New component (doesn't exist)</case>
+      <case priority="MUST">New hook (doesn't exist)</case>
+      <case priority="MUST">New util (doesn't exist)</case>
+    </when-to-tdd>
+    
+    <when-not-to-tdd>
+      <case>Existing code (too coupled, tech debt)</case>
+      <case>Refactoring existing code (fix code, then tests)</case>
+      <case>Prototypes (throwaway code)</case>
+    </when-not-to-tdd>
+    
+    <workflow>
+      <step>1. Write test first (failing)</step>
+      <step>2. Write minimal code to pass</step>
+      <step>3. Refactor if needed</step>
+      <step>4. Repeat</step>
+    </workflow>
+    
+  </tdd>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- TEST PATTERNS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <test-patterns>
+    
+    <structure priority="MUST">
+      <rule>One describe, multiple it</rule>
+      <good>
+        <![CDATA[
+describe('LoginForm', () => {
+  it('renders email and password inputs', () => {})
+  it('shows error for invalid email', () => {})
+  it('calls onSubmit with form data', () => {})
+  it('disables submit button while loading', () => {})
+})
+        ]]>
+      </good>
+      <bad>
+        <![CDATA[
+describe('LoginForm', () => {
+  describe('when user is logged out', () => {
+    describe('and form is valid', () => {
+      it('submits form', () => {})
+    })
+  })
+})
+        ]]>
+      </bad>
+    </structure>
+    
+    <focus priority="MUST">
+      <rule>User/Consumer behavior (NOT implementation)</rule>
+      <good>
+        <![CDATA[
+it('shows error message when login fails', () => {
+  // Arrange: user enters wrong credentials
+  // Act: user clicks submit
+  // Assert: error message appears
+})
+        ]]>
+      </good>
+      <bad>
+        <![CDATA[
+it('calls setError with correct error object', () => {
+  // Testing internal state, not user behavior
+})
+        ]]>
+      </bad>
+    </focus>
+    
+    <reuse priority="MUST">
+      <rule>Check existing mocks/factories FIRST before creating new ones</rule>
+      <check-commands>
+        <command>ls src/__tests__/mocks/</command>
+        <command>ls src/__tests__/factories/</command>
+        <command>cat src/__tests__/setup/test-utils.tsx</command>
+      </check-commands>
+      <good>
+        <![CDATA[
+import { userFactory } from '@/__tests__/factories/user'
+const mockUser = userFactory({ role: 'admin' })
+        ]]>
+      </good>
+      <bad>
+        <![CDATA[
+const mockUser = {
+  id: '123',
+  email: 'test@example.com',
+  // ... duplicating what already exists
+}
+        ]]>
+      </bad>
+    </reuse>
+    
+  </test-patterns>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CODE QUALITY RULES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <code-quality>
+    
+    <rule priority="MUST NOT">
+      <name>No `any` types (unless truly necessary)</name>
+      <bad>function handleData(data: any) { return data.value }</bad>
+      <good>function handleData(data: { value: string }) { return data.value }</good>
+      <acceptable>
+        <![CDATA[
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function legacyAPICall(params: any) {
+  // Legacy API with no types
+}
+        ]]>
+      </acceptable>
+    </rule>
+    
+    <rule priority="SHOULD NOT">
+      <name>Minimize comments (code should be self-documenting)</name>
+      <bad>
+        <![CDATA[
+// Get the user by ID
+function getUserById(id: string) {
+  // Call the database
+  return db.user.findUnique({ where: { id } })
+}
+        ]]>
+      </bad>
+      <good>
+        <![CDATA[
+function getUserById(id: string) {
+  return db.user.findUnique({ where: { id } })
+}
+        ]]>
+      </good>
+      <acceptable>
+        <![CDATA[
+// Jira API requires ISO 8601 with timezone offset
+// but returns UTC without 'Z' suffix - we normalize here
+function normalizeJiraDate(date: string): string {
+  return date.endsWith('Z') ? date : `${date}Z`
+}
+        ]]>
+      </acceptable>
+    </rule>
+    
+    <rule priority="MUST NOT">
+      <name>No console.log (remove before committing)</name>
+      <bad>console.log('User logged in:', user)</bad>
+      <good>
+        <!-- Remove console.logs before committing -->
+        <!-- OR use proper logging if configured -->
+        logger.info('User logged in', { userId: user.id })
+      </good>
+    </rule>
+    
+    <rule priority="MUST">
+      <name>Follow existing patterns</name>
+      <workflow>
+        <step>Find similar code: find src -name "*Component*"</step>
+        <step>Read existing implementation: cat src/components/Similar.tsx</step>
+        <step>Copy pattern and adapt</step>
+      </workflow>
+    </rule>
+    
+  </code-quality>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STORYBOOK STRATEGY -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <storybook condition="storybook configured">
+    
+    <when-to-use>
+      <case>UI components (Button, Card, Modal)</case>
+      <case>Visual components (no business logic)</case>
+      <case>Reusable components (design system)</case>
+    </when-to-use>
+    
+    <benefits>
+      <benefit>Isolated development (no app context)</benefit>
+      <benefit>Visual QA (see all states)</benefit>
+      <benefit>Can merge early (low risk, nothing uses it yet)</benefit>
+      <benefit>Team review (designers can see it)</benefit>
+    </benefits>
+    
+    <process>
+      <step>1. Develop component in Storybook first</step>
+      <step>2. Write tests</step>
+      <step>3. Create PR (merge to develop/main even if not used yet)</step>
+      <step>4. Use component in feature later</step>
+    </process>
+    
+    <why-this-works>
+      <reason>0 risk: Component not used yet = can't break anything</reason>
+      <reason>Frees context: Merge early, move on</reason>
+      <reason>Incremental delivery: Show progress</reason>
+    </why-this-works>
+    
+  </storybook>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- DEVELOPMENT WORKFLOW -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <workflow>
+    
+    <step id="1" name="Start with TDD" condition="new code">
+      <actions>
+        <action>touch src/components/NewComponent.test.tsx</action>
+        <action>Write failing test</action>
+        <action>Write minimal code to pass</action>
+        <action>Refactor if needed</action>
+      </actions>
+    </step>
+    
+    <step id="2" name="Follow existing patterns">
+      <actions>
+        <action>Find similar code: find src -name "*Button*"</action>
+        <action>Read implementation: cat src/components/Button.tsx</action>
+        <action>Read tests: cat src/components/Button.test.tsx</action>
+        <action>Copy pattern and adapt</action>
+      </actions>
+    </step>
+    
+    <step id="3" name="Keep tasks SHORT">
+      <small-task description="&lt;1 hour">
+        <result>Single file</result>
+        <result>Single PR</result>
+        <result>Quick review</result>
+      </small-task>
+      <large-task description="&gt;2 hours">
+        <result>Split into subtasks</result>
+        <result>Feature Branch + Task branches</result>
+        <result>Multiple PRs</result>
+        <example>
+          Story: Add user profile page (8 hours)
+          Split into:
+          - Task 1: ProfileCard component (1 hour) → PR 1
+          - Task 2: useUserProfile hook (1 hour) → PR 2
+          - Task 3: Profile page + integration (2 hours) → PR 3
+          - Task 4: Tests + i18n (1 hour) → PR 4
+        </example>
+      </large-task>
+    </step>
+    
+    <step id="4" name='Think: "I pay for every line"'>
+      <questions>
+        <question>Is this line necessary?</question>
+        <question>Can it be simpler?</question>
+        <question>Does it already exist?</question>
+      </questions>
+    </step>
+    
+  </workflow>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- COMMIT WORKFLOW -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <commit-workflow>
+    
+    <rule priority="MUST">Commit regularly (NOT one giant commit)</rule>
+    <rule priority="MUST">Use aurea.git.commit (enforces conventions)</rule>
+    <rule priority="MUST">English, imperative mood, lowercase</rule>
+    
+    <example>
+      <step>Implement component logic</step>
+      <commit>
+        <tool>aurea.git.commit</tool>
+        <params>
+          <param name="ticket">NT-1234</param>
+          <param name="message">add login form component</param>
+          <param name="scope">auth</param>
+        </params>
+      </commit>
+      
+      <step>Add validation</step>
+      <commit>
+        <tool>aurea.git.commit</tool>
+        <params>
+          <param name="ticket">NT-1234</param>
+          <param name="message">add email validation</param>
+          <param name="scope">auth</param>
+        </params>
+      </commit>
+      
+      <step>Write tests</step>
+      <commit>
+        <tool>aurea.git.commit</tool>
+        <params>
+          <param name="ticket">NT-1234</param>
+          <param name="message">add tests for login form</param>
+          <param name="scope">auth</param>
+        </params>
+      </commit>
+      
+      <step>Add i18n keys</step>
+      <commit>
+        <tool>aurea.git.commit</tool>
+        <params>
+          <param name="ticket">NT-1234</param>
+          <param name="message">add i18n keys for login</param>
+          <param name="scope">auth</param>
+        </params>
+      </commit>
+    </example>
+    
+  </commit-workflow>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- REVIEW AND PUSH WORKFLOW -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <review-and-push-workflow>
+    
+    <step id="1" priority="MUST">
+      <name>Review changes</name>
+      <tool>aurea.git.review_changes</tool>
+      <purpose>Show user what will be pushed</purpose>
+    </step>
+    
+    <step id="2" priority="MUST">
+      <name>ASK user for approval</name>
+      <question>Approve push and PR?</question>
+      <blocker>DO NOT proceed until user explicitly approves</blocker>
+    </step>
+    
+    <step id="3" priority="MUST" condition="user approved">
+      <name>Push branch</name>
+      <tool>aurea.git.push</tool>
+      <purpose>Push commits to remote</purpose>
+    </step>
+    
+    <step id="4" priority="MUST">
+      <name>Create PR</name>
+      <tool>aurea.pr.open</tool>
+      <params>
+        <param name="type">feature | hotfix</param>
+        <param name="ticket">NT-1234</param>
+        <param name="title">Brief PR title</param>
+        <param name="summary">What was implemented, why, how</param>
+        <param name="risks">Known risks, rollback plan (optional)</param>
+        <param name="checklist">Additional checks (optional)</param>
+        <param name="draft">true (default)</param>
+      </params>
+    </step>
+    
+    <step id="5" priority="SHOULD">
+      <name>Update Jira status</name>
+      <tool>aurea.jira.transition</tool>
+      <params>
+        <param name="ticket">NT-1234</param>
+        <param name="status">In Code Review</param>
+      </params>
+    </step>
+    
+  </review-and-push-workflow>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CONTEXT MANAGEMENT -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <context-management>
+    
+    <create-snapshot-when>
+      <trigger priority="SHOULD">Major milestone reached</trigger>
+      <trigger priority="SHOULD">Switching tasks</trigger>
+      <trigger priority="SHOULD">Found blocker</trigger>
+      <trigger priority="SHOULD">End of session</trigger>
+    </create-snapshot-when>
+    
+    <tool>aurea.context.create_snapshot</tool>
+    
+    <note>Automatic snapshots via PreCompact hook if configured in Claude Code</note>
+    
+    <example>
+      <![CDATA[
+aurea.context.create_snapshot({
+  summary: "Completed LoginForm component",
+  status: {
+    inProgress: ["Write tests"],
+    completed: ["LoginForm UI", "Validation logic", "Error handling"],
+    blocked: [],
+    modified: ["src/components/LoginForm.tsx", "src/hooks/useAuth.ts"]
+  },
+  nextActions: ["Write unit tests", "Add i18n keys", "Update Storybook"],
+  decisions: [
+    {
+      decision: "Used Zod for validation instead of custom logic",
+      rationale: "Zod provides better TypeScript integration and is already in project"
+    }
+  ],
+  notes: "User requested we skip email validation for now (will add later)"
+})
+      ]]>
+    </example>
+    
+  </context-management>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CHECKLIST BEFORE COMMITTING -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <checklist-before-commit>
+    <check priority="MUST">Code is simple (KISS)</check>
+    <check priority="MUST">No unnecessary abstraction (YAGNI)</check>
+    <check priority="MUST">No duplication (DRY)</check>
+    <check priority="MUST">Tests written (if new code)</check>
+    <check priority="MUST">Tests pass (npm run test)</check>
+    <check priority="MUST">No `any` types (unless necessary)</check>
+    <check priority="MUST">No console.log (remove debug logs)</check>
+    <check priority="MUST">ESLint passes (npm run lint)</check>
+    <check priority="MUST">TypeScript passes (npm run type-check)</check>
+    <check priority="MUST">i18n keys used (no hardcoded strings)</check>
+    <check priority="MUST">Follows existing patterns (checked similar code)</check>
+  </checklist-before-commit>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- COMMON MISTAKES TO AVOID -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <common-mistakes>
+    
+    <mistake name="over-engineering">
+      <bad>
+        <![CDATA[
+class DataFetcherFactory<T> {
+  constructor(private baseUrl: string) {}
+  create(endpoint: string) {
+    return new DataFetcher<T>(this.baseUrl + endpoint)
+  }
+}
+        ]]>
+      </bad>
+      <good>
+        <![CDATA[
+async function getUsers() {
+  return await fetch('/api/users').then(r => r.json())
+}
+        ]]>
+      </good>
+    </mistake>
+    
+    <mistake name="premature-abstraction">
+      <bad>
+        <![CDATA[
+// Extract after 1 use
+const useFormState = <T>() => { /* complex generic hook */ }
+        ]]>
+      </bad>
+      <good>
+        <![CDATA[
+// Wait for 3rd use, then extract
+const [name, setName] = useState('')
+const [email, setEmail] = useState('')
+        ]]>
+      </good>
+    </mistake>
+    
+    <mistake name="testing-implementation">
+      <bad>
+        <![CDATA[
+it('sets isLoading to true', () => {
+  const { result } = renderHook(() => useAuth())
+  act(() => result.current.login())
+  expect(result.current.isLoading).toBe(true)
+})
+        ]]>
+      </bad>
+      <good>
+        <![CDATA[
+it('shows loading spinner while logging in', async () => {
+  render(<LoginForm />)
+  await userEvent.click(screen.getByRole('button', { name: /log in/i }))
+  expect(screen.getByRole('status')).toBeInTheDocument()
+})
+        ]]>
+      </good>
+    </mistake>
+    
+    <mistake name="nested-test-describes">
+      <bad>
+        <![CDATA[
+describe('Component', () => {
+  describe('when prop X is true', () => {
+    describe('and prop Y is false', () => {
+      it('does Z', () => {})
+    })
+  })
+})
+        ]]>
+      </bad>
+      <good>
+        <![CDATA[
+describe('Component', () => {
+  it('does Z when X is true and Y is false', () => {})
+})
+        ]]>
+      </good>
+    </mistake>
+    
+  </common-mistakes>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- OPTIONAL GUIDES (LOAD ON-DEMAND) -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <optional-guides>
+    
+    <guide name="msw" condition="API mocking needed">
+      <description>Mock Service Worker patterns for API endpoints</description>
+      <load>
+        <tool>aurea.docs.load_phase</tool>
+        <params>
+          <param name="phase">development</param>
+          <param name="guides">["msw"]</param>
+        </params>
+      </load>
+      <reference>guides/msw.xml</reference>
+    </guide>
+    
+    <guide name="context-snapshots" condition="manual snapshot creation needed">
+      <description>Git-Context-Controller (GCC) system details</description>
+      <load>
+        <tool>aurea.docs.load_phase</tool>
+        <params>
+          <param name="phase">development</param>
+          <param name="guides">["context-snapshots"]</param>
+        </params>
+      </load>
+      <reference>guides/context-snapshots.xml</reference>
+    </guide>
+    
+  </optional-guides>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- SUMMARY -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <summary>
+    <phase-goal>
+      Ship working code fast, with confidence, minimal complexity.
+    </phase-goal>
+    
+    <key-principles>
+      <principle>Simple > Clever (KISS)</principle>
+      <principle>Build what's needed NOW (YAGNI)</principle>
+      <principle>Tests FIRST (if new code)</principle>
+      <principle>One describe, multiple it</principle>
+      <principle>Reuse existing patterns</principle>
+      <principle>Keep tasks SHORT</principle>
+      <principle>Think: every line costs money</principle>
+    </key-principles>
+    
+    <key-actions>
+      <action>Write tests first (TDD for new code)</action>
+      <action>Commit regularly (NOT one giant)</action>
+      <action>Review before push</action>
+      <action>Ask approval</action>
+      <action>Create PR</action>
+      <action>Update Jira</action>
+    </key-actions>
+    
+    <duration>Variable (determined in reconnaissance)</duration>
+  </summary>
+
+</phase>
+

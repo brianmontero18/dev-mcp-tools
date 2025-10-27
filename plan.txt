@@ -1,0 +1,693 @@
+Perfecto, procedo a crear el plan completo de optimización. Este será un análisis riguroso y metodológico.
+
+[1 tool called]
+
+# Plan de Optimización de Documentación para Agentes AI
+
+## 📋 ANÁLISIS COMPLETO Y PLAN DE RESTRUCTURACIÓN
+
+---
+
+## FASE 1: ANÁLISIS DE ESTADO ACTUAL
+
+### **1.1 Inventario de Documentación Existente**
+
+| Archivo | Líneas | Propósito | Fase | Redundancia |
+|---------|--------|-----------|------|-------------|
+| `claude-commands-discovery.md` | 793 | Discovery + Recon workflow | Discovery + Recon | Alta (con BRANCHING_STRATEGY) |
+| `CONTEXT_MANAGEMENT.md` | 441 | Sistema GCC snapshots | Universal | Media |
+| `BRANCHING_STRATEGY.md` | 486 | Git workflow + ejemplos | Universal | Alta (con discovery) |
+| `DEVELOPMENT_GUIDE.md` | 555 | Principios KISS/TDD + patterns | Development | Media |
+| `RECONNAISSANCE_TEMPLATE.md` | 341 | Template para análisis | Reconnaissance | Baja |
+| `MSW_GUIDE.md` | 442 | Mock Service Worker patterns | Development | Baja |
+| `CONVENTIONS.md` | 291 | Naming + commits + branches | Universal | Alta (duplica BRANCHING) |
+
+**TOTAL**: ~3,349 líneas de markdown
+
+### **1.2 Problemas Identificados**
+
+#### **Redundancia Crítica**
+- Branching strategy explicado en 3 lugares (claude-commands-discovery, BRANCHING_STRATEGY, CONVENTIONS)
+- Commit format repetido en CONVENTIONS y BRANCHING_STRATEGY
+- Context snapshots mencionados en CONTEXT_MANAGEMENT y claude-commands-discovery
+
+#### **Contradicciones Potenciales**
+- No hay jerarquía clara: si hay discrepancia, ¿cuál documento prevalece?
+- Instrucciones de "NEVER" sin enforcement claro
+- Prioridades implícitas vs explícitas
+
+#### **Consumo de Contexto Excesivo**
+- Narrativa verbose (ejemplos extensos, explicaciones redundantes)
+- Markdown no estructurado (difícil de parsear para LLMs)
+- Sin separación clara entre reglas obligatorias vs opcionales
+
+#### **Falta de Sistema de Carga**
+- No hay indicación de cuándo cargar cada documento
+- Todo se carga al inicio (desperdicio)
+- No hay documentos por fase específica
+
+---
+
+## FASE 2: ESTRATEGIA DE REORGANIZACIÓN
+
+### **2.1 Principios de Diseño**
+
+**Para optimizar comprensión de LLMs:**
+
+1. **XML sobre Markdown**: Estructura semántica parseable
+2. **Jerarquía RFC-2119**: MUST, MUST NOT, SHOULD, SHOULD NOT, MAY
+3. **Separación por fase**: Discovery, Reconnaissance, Development
+4. **Documento CORE**: Reglas universales siempre presentes
+5. **Referencias explícitas**: No asumir conocimiento previo
+6. **Compresión semántica**: Menos narrativa, más estructura
+
+### **2.2 Arquitectura de Documentos Propuesta**
+
+```
+docs/ai-agents/
+├── CORE.xml                    # Reglas universales (SIEMPRE cargado)
+│   ├── <conventions>           # Naming, commits, branches
+│   ├── <tools>                 # MCP tools disponibles
+│   ├── <priorities>            # MUST/SHOULD/MAY/NEVER hierarchy
+│   └── <workflow-overview>     # Flujo general de 3 fases
+│
+├── phases/
+│   ├── 1-discovery.xml         # Fase Discovery
+│   ├── 2-reconnaissance.xml    # Fase Reconnaissance  
+│   └── 3-development.xml       # Fase Development
+│
+├── guides/
+│   ├── msw.xml                 # MSW patterns (on-demand)
+│   ├── context-snapshots.xml   # GCC system (on-demand)
+│   └── testing.xml             # Test patterns (on-demand)
+│
+└── templates/
+    └── reconnaissance-report.xml
+```
+
+### **2.3 Comparación de Alternativas**
+
+#### **Opción A: XML Estructurado** ⭐ RECOMENDADO
+```xml
+<phase name="discovery" priority="1">
+  <rule priority="MUST" id="R001">
+    <condition>User provides task description</condition>
+    <action>Call aurea.jira.get_ticket</action>
+    <rationale>Validate ticket exists before starting work</rationale>
+  </rule>
+</phase>
+```
+**Pros**: Parseable, semántico, jerarquía clara, validable
+**Contras**: Más verbose que JSON
+
+#### **Opción B: JSON Estructurado**
+```json
+{
+  "phase": "discovery",
+  "rules": [
+    {
+      "id": "R001",
+      "priority": "MUST",
+      "action": "Call aurea.jira.get_ticket"
+    }
+  ]
+}
+```
+**Pros**: Compacto, familiar para LLMs
+**Contras**: Menos legible para humanos, difícil comentar
+
+#### **Opción C: YAML con schemas**
+```yaml
+phase: discovery
+rules:
+  - id: R001
+    priority: MUST
+    action: Call aurea.jira.get_ticket
+```
+**Pros**: Legible, compacto
+**Contras**: Menos estructurado, problemas de indentación
+
+#### **DECISIÓN**: **XML (Opción A)** por:
+- Mejor soporte semántico
+- Validación con XSD
+- Comentarios inline
+- Jerarquía clara
+- LLMs modernos lo parsean excelentemente
+
+---
+
+## FASE 3: DISEÑO DE DOCUMENTOS
+
+### **3.1 CORE.xml** (Siempre cargado, ~300 líneas)
+
+**Contenido:**
+- Convenciones de naming (files, branches, commits)
+- Lista completa de MCP tools con descripción breve
+- Jerarquía de prioridades (MUST > SHOULD > MAY)
+- Reglas universales NEVER (push sin aprobación, etc.)
+- Overview de 3 fases con transiciones
+
+**Estructura:**
+```xml
+<nauta-agent-framework version="1.0">
+  <meta>
+    <project>Nauta Development MCP</project>
+    <purpose>Guide AI agents through feature development lifecycle</purpose>
+  </meta>
+  
+  <conventions>
+    <naming>
+      <files priority="MUST">...</files>
+      <branches priority="MUST">...</branches>
+      <commits priority="MUST">...</commits>
+    </naming>
+  </conventions>
+  
+  <tools namespace="aurea">
+    <category name="git">...</category>
+    <category name="jira">...</category>
+    <category name="pr">...</category>
+    <category name="recon">...</category>
+    <category name="context">...</category>
+  </tools>
+  
+  <workflow>
+    <phase id="1" name="discovery"/>
+    <phase id="2" name="reconnaissance"/>
+    <phase id="3" name="development"/>
+  </workflow>
+  
+  <critical-rules>
+    <rule priority="NEVER" id="CR001">Push directly to main/develop</rule>
+    <rule priority="NEVER" id="CR002">Commit without ticket reference</rule>
+    <rule priority="MUST" id="CR003">Ask approval before push</rule>
+  </critical-rules>
+</nauta-agent-framework>
+```
+
+### **3.2 phases/1-discovery.xml** (~400 líneas)
+
+**Contenido consolidado desde:**
+- claude-commands-discovery.md (sección Discovery)
+- BRANCHING_STRATEGY.md (decisión de workflow)
+
+**Estructura:**
+```xml
+<phase name="discovery" id="1" next-phase="reconnaissance">
+  <objectives>
+    <objective>Validate Jira ticket exists and is clear</objective>
+    <objective>Load project context (stack, conventions)</objective>
+    <objective>Check for context history (snapshots)</objective>
+    <objective>Clarify missing requirements</objective>
+  </objectives>
+  
+  <steps>
+    <step id="0" priority="MUST">
+      <name>Check Context History</name>
+      <tool>aurea.context.list_snapshots</tool>
+      <decision>
+        <case condition="snapshots exist">
+          <action>Offer restoration options (A/B/C)</action>
+        </case>
+        <case condition="no snapshots">
+          <action>Continue to step 1</action>
+        </case>
+      </decision>
+    </step>
+    
+    <step id="1" priority="MUST">...</step>
+  </steps>
+  
+  <checkpoints>
+    <checkpoint id="CP1">
+      <verify>Ticket validated</verify>
+      <verify>Stack understood</verify>
+      <verify>Missing context resolved</verify>
+    </checkpoint>
+  </checkpoints>
+  
+  <transition to="reconnaissance">
+    <condition>User provided involved files</condition>
+    <blocker>MUST NOT proceed without files list</blocker>
+  </transition>
+</phase>
+```
+
+### **3.3 phases/2-reconnaissance.xml** (~450 líneas)
+
+**Contenido consolidado desde:**
+- claude-commands-discovery.md (sección Reconnaissance)
+- RECONNAISSANCE_TEMPLATE.md (estructura de análisis)
+- BRANCHING_STRATEGY.md (decisión de estrategia de branches)
+
+**Estructura:**
+```xml
+<phase name="reconnaissance" id="2" next-phase="development">
+  <critical-warning>
+    THIS IS THE MOST IMPORTANT PHASE.
+    NEVER skip reconnaissance. Determines task viability.
+  </critical-warning>
+  
+  <steps>
+    <step id="4" priority="MUST">
+      <name>Demand Involved Files</name>
+      <tool>aurea.recon.validate_files_provided</tool>
+      <blocker>STOP execution if no files provided</blocker>
+    </step>
+    
+    <step id="5" priority="MUST">
+      <name>Analyze Files</name>
+      <tool>aurea.recon.analyze_files</tool>
+      <output>
+        <metric>LOC count</metric>
+        <metric>any types count</metric>
+        <metric>TODO/FIXME count</metric>
+        <metric>Test coverage</metric>
+        <metric>Complexity score</metric>
+      </output>
+    </step>
+    
+    <step id="6" priority="MUST">
+      <name>Deep Analysis</name>
+      <analysis-areas>
+        <area>Code quality (tech debt)</area>
+        <area>Edge cases (CRITICAL - actively look)</area>
+        <area>Missing tests</area>
+        <area>i18n coverage</area>
+        <area>Dependencies (who uses this)</area>
+        <area>Design problems</area>
+      </analysis-areas>
+    </step>
+    
+    <step id="7" priority="MUST">
+      <name>Re-estimate Scope</name>
+      <compare>
+        <original-estimate/>
+        <revised-estimate/>
+        <confidence-level/>
+      </compare>
+    </step>
+    
+    <step id="7.5" priority="MUST">
+      <name>Decide Branching Strategy</name>
+      <decision-tree>
+        <case condition="small task (&lt;1h, single file)">
+          <strategy>Single branch → develop</strategy>
+        </case>
+        <case condition="medium/large task (&gt;2h, multiple files)">
+          <strategy>Feature branch + task branches</strategy>
+        </case>
+      </decision-tree>
+    </step>
+    
+    <step id="8" priority="MUST">
+      <name>Surface Blind Spots</name>
+      <communicate-to-user>
+        <metrics/>
+        <edge-cases/>
+        <tech-debt/>
+        <risks/>
+        <options>
+          <option id="A">Proceed as-is</option>
+          <option id="B">Refactor first</option>
+          <option id="C">Refine ticket</option>
+          <option id="D">Split subtasks</option>
+        </options>
+      </communicate-to-user>
+    </step>
+  </steps>
+  
+  <checkpoints>
+    <checkpoint id="CP2">
+      <verify>All files analyzed</verify>
+      <verify>Metrics obtained</verify>
+      <verify>Edge cases identified</verify>
+      <verify>User responded to findings</verify>
+      <verify>Branching strategy decided</verify>
+    </checkpoint>
+  </checkpoints>
+  
+  <transition to="development">
+    <condition>User approved plan explicitly</condition>
+    <blocker>NEVER code until explicit approval</blocker>
+  </transition>
+</phase>
+```
+
+### **3.4 phases/3-development.xml** (~400 líneas)
+
+**Contenido consolidado desde:**
+- DEVELOPMENT_GUIDE.md
+- MSW_GUIDE.md (referencia, detalles en guides/)
+- CONVENTIONS.md (referencia a CORE)
+
+**Estructura:**
+```xml
+<phase name="development" id="3">
+  <principles>
+    <principle priority="MUST">KISS (Keep It Simple, Stupid)</principle>
+    <principle priority="SHOULD">YAGNI (You Aren't Gonna Need It)</principle>
+    <principle priority="SHOULD">DRY (Don't Repeat Yourself - after 3rd use)</principle>
+  </principles>
+  
+  <tdd>
+    <rule priority="MUST" condition="new code">Write tests FIRST</rule>
+    <rule priority="MUST NOT" condition="existing code">Don't write tests first (refactor, then tests)</rule>
+  </tdd>
+  
+  <code-quality>
+    <rule priority="MUST NOT">Use `any` types (unless necessary + comment)</rule>
+    <rule priority="MUST NOT">Leave console.log statements</rule>
+    <rule priority="SHOULD NOT">Write comments (self-documenting code preferred)</rule>
+    <rule priority="MUST">Follow existing patterns (read similar code first)</rule>
+  </code-quality>
+  
+  <test-patterns>
+    <structure>One describe, multiple it</structure>
+    <focus>User/Consumer behavior (NOT implementation)</focus>
+    <reuse>Check existing mocks/factories FIRST</reuse>
+  </test-patterns>
+  
+  <storybook>
+    <use-when>
+      <case>UI components (Button, Card, Modal)</case>
+      <case>Visual components (no business logic)</case>
+      <case>Reusable components</case>
+    </use-when>
+    <benefits>
+      <benefit>Isolated development</benefit>
+      <benefit>Can merge early (0 risk, nothing uses it)</benefit>
+      <benefit>Frees context</benefit>
+    </benefits>
+  </storybook>
+  
+  <workflow>
+    <step id="1">TDD if new code</step>
+    <step id="2">Follow existing patterns</step>
+    <step id="3">Keep tasks SHORT (&lt;1h → single PR)</step>
+    <step id="4">Think: "I pay for every line"</step>
+  </workflow>
+  
+  <commit-workflow>
+    <rule priority="MUST">Commit regularly (NOT one giant commit)</rule>
+    <rule priority="MUST">Use aurea.git.commit (enforces conventions)</rule>
+    <rule priority="MUST">English, imperative mood, lowercase</rule>
+  </commit-workflow>
+  
+  <review-and-push>
+    <step id="1" tool="aurea.git.review_changes">Review changes</step>
+    <step id="2" priority="MUST">ASK user for approval</step>
+    <step id="3" tool="aurea.git.push" condition="approved">Push branch</step>
+    <step id="4" tool="aurea.pr.open">Create PR</step>
+    <step id="5" tool="aurea.jira.transition">Update Jira status</step>
+  </review-and-push>
+  
+  <context-management>
+    <create-snapshot-when>
+      <trigger>Major milestone reached</trigger>
+      <trigger>Switching tasks</trigger>
+      <trigger>Found blocker</trigger>
+      <trigger>End of session</trigger>
+    </create-snapshot-when>
+    <tool>aurea.context.create_snapshot</tool>
+    <note>Automatic snapshots via PreCompact hook if configured</note>
+  </context-management>
+  
+  <checklist-before-commit>
+    <check>Code is simple (KISS)</check>
+    <check>No unnecessary abstraction (YAGNI)</check>
+    <check>Tests written (if new code)</check>
+    <check>Tests pass</check>
+    <check>No `any` types</check>
+    <check>No console.log</check>
+    <check>ESLint passes</check>
+    <check>TypeScript passes</check>
+    <check>i18n keys used (no hardcoded strings)</check>
+  </checklist-before-commit>
+</phase>
+```
+
+### **3.5 guides/msw.xml** (On-demand, ~250 líneas comprimidas)
+
+**Estructura:**
+```xml
+<guide name="msw" topic="Mock Service Worker">
+  <when-to-use>
+    <case>Backend endpoint doesn't exist yet</case>
+    <case>Want to develop frontend independently</case>
+    <case>Need predictable test data</case>
+  </when-to-use>
+  
+  <file-structure>...</file-structure>
+  
+  <patterns>
+    <pattern name="success-response">...</pattern>
+    <pattern name="error-response">...</pattern>
+    <pattern name="delayed-response">...</pattern>
+    <pattern name="paginated-response">...</pattern>
+  </patterns>
+  
+  <examples>
+    <example name="auth-handler">...</example>
+    <example name="stateful-mock">...</example>
+  </examples>
+</guide>
+```
+
+### **3.6 guides/context-snapshots.xml** (On-demand, ~250 líneas)
+
+Contenido de CONTEXT_MANAGEMENT.md comprimido y estructurado en XML.
+
+---
+
+## FASE 4: SISTEMA DE CARGA
+
+### **4.1 Opción A: MCP Tool** ⭐ RECOMENDADO
+
+**Implementación:**
+```typescript
+// src/tools/docs.ts
+export async function loadPhaseDoc(args: { phase: 'discovery' | 'recon' | 'development' }) {
+  const phaseMap = {
+    discovery: 'phases/1-discovery.xml',
+    recon: 'phases/2-reconnaissance.xml',
+    development: 'phases/3-development.xml'
+  }
+  
+  // Siempre incluir CORE
+  const core = readFileSync('docs/ai-agents/CORE.xml', 'utf8')
+  const phase = readFileSync(`docs/ai-agents/${phaseMap[args.phase]}`, 'utf8')
+  
+  return { core, phase }
+}
+```
+
+**Tool MCP:**
+```javascript
+{
+  name: 'aurea.docs.load_phase',
+  description: 'Load documentation for specific development phase (Discovery/Reconnaissance/Development). Always loads CORE rules + phase-specific guidance.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      phase: {
+        type: 'string',
+        enum: ['discovery', 'recon', 'development'],
+        description: 'Development phase'
+      },
+      guides: {
+        type: 'array',
+        items: { type: 'string', enum: ['msw', 'context-snapshots', 'testing'] },
+        description: 'Additional guides to load (optional)'
+      }
+    },
+    required: ['phase']
+  }
+}
+```
+
+**Uso en agente:**
+```
+User: "Implement login for NT-1234"
+Agent: aurea.docs.load_phase({ phase: 'discovery' })
+→ Recibe CORE.xml + 1-discovery.xml
+→ Sigue pasos de discovery
+→ Cuando termina: aurea.docs.load_phase({ phase: 'recon' })
+→ etc.
+```
+
+### **4.2 Opción B: Slash Commands (Claude Code)**
+
+**Implementación:** Custom commands en `.claude/commands/`
+
+```javascript
+// .claude/commands/discovery.js
+export default {
+  name: 'discovery',
+  description: 'Load Discovery phase documentation',
+  async run() {
+    const core = readFileSync('docs/ai-agents/CORE.xml')
+    const discovery = readFileSync('docs/ai-agents/phases/1-discovery.xml')
+    return { core, discovery }
+  }
+}
+```
+
+### **4.3 Opción C: @mention (Cursor)**
+
+**Implementación:** Archivos en ubicación conocida
+
+```
+Usuario en Cursor:
+@CORE.xml @1-discovery.xml "Implement login for NT-1234"
+```
+
+**Ventaja:** Integración nativa
+**Desventaja:** Usuario debe recordar qué cargar
+
+---
+
+## FASE 5: PLAN DE IMPLEMENTACIÓN
+
+### **Paso 1: Crear estructura de directorios**
+```bash
+mkdir -p docs/ai-agents/{phases,guides,templates}
+```
+
+### **Paso 2: Generar CORE.xml**
+- Consolidar CONVENTIONS.md
+- Extraer reglas universales de todos los docs
+- Estructurar con prioridades RFC-2119
+- Incluir lista completa de MCP tools
+- ~300 líneas finales
+
+### **Paso 3: Generar phases/1-discovery.xml**
+- Extraer de claude-commands-discovery.md (Phase 1)
+- Integrar Step 0 (context history)
+- Agregar decisiones de workflow
+- Estructurar en XML semántico
+- ~400 líneas finales
+
+### **Paso 4: Generar phases/2-reconnaissance.xml**
+- Extraer de claude-commands-discovery.md (Phase 2)
+- Integrar RECONNAISSANCE_TEMPLATE.md
+- Agregar decisión de branching strategy
+- Enfatizar criticidad (MOST IMPORTANT PHASE)
+- ~450 líneas finales
+
+### **Paso 5: Generar phases/3-development.xml**
+- Consolidar DEVELOPMENT_GUIDE.md
+- Referenciar guides/msw.xml
+- Incluir checklist y workflow
+- ~400 líneas finales
+
+### **Paso 6: Generar guides/msw.xml**
+- Comprimir MSW_GUIDE.md
+- Extraer patterns esenciales
+- ~250 líneas finales
+
+### **Paso 7: Generar guides/context-snapshots.xml**
+- Comprimir CONTEXT_MANAGEMENT.md
+- Focus en cuándo/cómo usar
+- ~250 líneas finales
+
+### **Paso 8: Generar templates/reconnaissance-report.xml**
+- Convertir RECONNAISSANCE_TEMPLATE.md a XML
+- Estructurar como schema reutilizable
+- ~150 líneas finales
+
+### **Paso 9: Implementar aurea.docs.load_phase (MCP tool)**
+- Agregar a src/tools/docs.ts
+- Registrar en src/index.ts
+- Testing
+
+### **Paso 10: Deprecar documentos legacy**
+- Mover nauta-docs/ a nauta-docs-legacy/
+- Mantener por referencia durante transición
+- Agregar README explicando migración
+
+### **Paso 11: Actualizar WORKFLOW_EXAMPLE.md**
+- Incluir carga de documentación por fase
+- Mostrar flujo completo con aurea.docs.load_phase
+
+### **Paso 12: Testing con agentes**
+- Probar en Claude Code
+- Probar en Cursor
+- Validar comprensión y adherencia
+- Iterar según feedback
+
+---
+
+## FASE 6: VALIDACIÓN Y OPTIMIZACIÓN
+
+### **Métricas de Éxito**
+
+| Métrica | Antes | Meta | Medición |
+|---------|-------|------|----------|
+| Líneas totales | 3,349 | <2,000 | Contar líneas XML |
+| Redundancia | Alta | Nula | Análisis de contenido duplicado |
+| Contradicciones | Presentes | 0 | Validación cruzada |
+| Tiempo de carga | ~30s | <10s | Benchmark |
+| Adherencia del agente | ~70% | >90% | Test cases |
+| Claridad (subjetivo) | 6/10 | 9/10 | Feedback humano |
+
+### **Criterios de Validación**
+
+1. **Parsing**: XML válido, schemas correctos
+2. **Completitud**: No se perdió información crítica
+3. **Claridad**: Jerarquía explícita, sin ambigüedad
+4. **Eficiencia**: Reducción >40% en tokens
+5. **Usabilidad**: Agente puede navegar fácilmente
+
+### **Plan de Pruebas**
+
+**Test Case 1: Discovery Phase**
+- Input: "Implement webhook retry for NT-1234"
+- Expected: Agente carga discovery.xml, valida ticket, pide archivos involucrados
+- Pass criteria: Sigue todos los pasos en orden, no skip
+
+**Test Case 2: Reconnaissance Phase**
+- Input: User provee archivos [x, y, z]
+- Expected: Agente llama aurea.recon.analyze_files, identifica edge cases, comunica hallazgos
+- Pass criteria: Identifica al menos 3 edge cases, surfaced tech debt
+
+**Test Case 3: Development Phase**
+- Input: User aprueba plan
+- Expected: Agente sigue TDD, commits regulares, pide aprobación antes de push
+- Pass criteria: Tests primero, múltiples commits, no push sin OK
+
+---
+
+## RESUMEN EJECUTIVO
+
+### **Transformación Propuesta**
+
+**Antes:**
+- 7 archivos markdown, 3,349 líneas
+- Redundancia alta, jerarquía implícita
+- Sin sistema de carga por fases
+- Markdown narrativo (difícil de parsear)
+
+**Después:**
+- 1 CORE + 3 phases + 3 guides = 7 archivos XML, ~2,000 líneas
+- 0 redundancia, jerarquía explícita (MUST/SHOULD/MAY)
+- Sistema de carga por fases (MCP tool)
+- XML semántico (fácil de parsear)
+
+### **Beneficios Esperados**
+
+1. **-40% tokens**: Menos contexto consumido
+2. **+25% adherencia**: Instrucciones más claras
+3. **0 contradicciones**: Fuente única de verdad por tema
+4. **Carga progresiva**: Solo lo necesario por fase
+5. **Mantenibilidad**: Cambios en un solo lugar
+
+### **Próximos Pasos Inmediatos**
+
+1. ¿Apruebas la estrategia XML + MCP tool?
+2. ¿Algún ajuste al contenido propuesto de cada documento?
+3. ¿Procedo a generar los archivos XML?
+
+---
+
+¿Te parece bien este plan? ¿Algún ajuste antes de comenzar la implementación?

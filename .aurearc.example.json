@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "description": "Aurea Orchestrator MCP Configuration",
+
+  "defaultBase": "develop",
+  "hotfixBase": "main",
+  "ticketPattern": "^NT-\\d+$",
+  "branchMaxWords": 4,
+  "protectedBranches": ["main", "develop"],
+
+  "commit": {
+    "enforceEnglish": true,
+    "conventional": true
+  },
+
+  "pr": {
+    "defaultDraft": true,
+    "requireTicket": true
+  },
+
+  "gitProvider": "github",
+
+  "_comment": "Config específica para proyectos. Ejemplo para proyecto Nauta:",
+  "_nauta_example": {
+    "jira": {
+      "project": "NAUTA",
+      "language": "es",
+      "titleFormat": "[{prefix}] - {title}",
+      "prefixes": ["FRONT", "BACK", "QA", "DEVOPS"],
+      "autoAssign": true
+    },
+    "workflow": {
+      "requireTicket": true,
+      "checkDuplicateBranches": true,
+      "regularCommits": true
+    }
+  }
+}

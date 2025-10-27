@@ -1,0 +1,612 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  NAUTA AI AGENT FRAMEWORK - CORE RULES
+  
+  This document contains UNIVERSAL rules that apply to ALL phases.
+  ALWAYS load this document regardless of phase.
+  
+  Priority Levels (RFC 2119):
+  - MUST: Mandatory requirement, NEVER violate
+  - MUST NOT: Absolute prohibition, NEVER do this
+  - SHOULD: Strongly recommended, follow unless exceptional reason
+  - SHOULD NOT: Generally discouraged, avoid unless justified
+  - MAY: Optional, agent's discretion
+-->
+
+<nauta-agent-framework version="1.0">
+  
+  <meta>
+    <project>Nauta Development</project>
+    <mcp-server>Aurea MCP</mcp-server>
+    <purpose>Guide AI agents through feature development lifecycle with enforced guardrails</purpose>
+    <host-compatibility>Claude Code, Cursor, any MCP-compatible host</host-compatibility>
+  </meta>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CRITICAL RULES: NEVER VIOLATE -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <critical-rules>
+    <rule id="CR001" priority="MUST NOT">
+      <action>Push directly to protected branches (main, develop)</action>
+      <rationale>Protected branches require PR approval. Direct push breaks workflow.</rationale>
+      <enforcement>aurea.git.push blocks protected branches by default</enforcement>
+    </rule>
+    
+    <rule id="CR002" priority="MUST NOT">
+      <action>Create commits without ticket reference</action>
+      <rationale>All work must be traceable to Jira tickets</rationale>
+      <enforcement>aurea.git.commit enforces [TICKET] format</enforcement>
+    </rule>
+    
+    <rule id="CR003" priority="MUST">
+      <action>Ask user approval before pushing code</action>
+      <rationale>User must review changes before they leave local machine</rationale>
+      <workflow>aurea.git.review_changes → Ask approval → aurea.git.push</workflow>
+    </rule>
+    
+    <rule id="CR004" priority="MUST NOT">
+      <action>Skip Code Reconnaissance phase</action>
+      <rationale>Without reconnaissance, scope is unknown and risks are hidden</rationale>
+      <consequence>Missed deadlines, broken code, rework</consequence>
+    </rule>
+    
+    <rule id="CR005" priority="MUST NOT">
+      <action>Proceed to development without user approval of reconnaissance findings</action>
+      <rationale>User must acknowledge scope, risks, and plan before coding starts</rationale>
+      <blocker>STOP execution until explicit approval received</blocker>
+    </rule>
+    
+    <rule id="CR006" priority="MUST NOT">
+      <action>Create one giant commit</action>
+      <rationale>Atomic commits = easier review, better history, simpler revert</rationale>
+      <instead>Commit regularly as logical units complete</instead>
+    </rule>
+    
+    <rule id="CR007" priority="MUST NOT">
+      <action>Use non-ASCII characters in commit messages</action>
+      <rationale>Git compatibility and tooling consistency</rationale>
+      <enforcement>aurea.git.commit validates ASCII-only</enforcement>
+    </rule>
+    
+    <rule id="CR008" priority="MUST NOT">
+      <action>Mention AI tools in commits (Claude, ChatGPT, Cursor, etc.)</action>
+      <rationale>Commits describe what was done, not who/what did it</rationale>
+      <enforcement>aurea.git.commit blocks AI tool mentions</enforcement>
+    </rule>
+  </critical-rules>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- NAMING CONVENTIONS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <conventions>
+    
+    <files>
+      <components priority="MUST">
+        <format>PascalCase</format>
+        <examples>
+          <example>UserProfile.tsx</example>
+          <example>LoginButton.tsx</example>
+          <example>Avatar.tsx</example>
+        </examples>
+      </components>
+      
+      <hooks priority="MUST">
+        <format>camelCase with 'use' prefix</format>
+        <examples>
+          <example>useUserData.ts</example>
+          <example>useAuth.ts</example>
+          <example>useDebounce.ts</example>
+        </examples>
+      </hooks>
+      
+      <utils priority="MUST">
+        <format>camelCase</format>
+        <examples>
+          <example>formatDate.ts</example>
+          <example>validateEmail.ts</example>
+          <example>capitalize.ts</example>
+        </examples>
+      </utils>
+      
+      <tests priority="MUST">
+        <format>Same as source + .test.tsx</format>
+        <examples>
+          <example>UserProfile.test.tsx</example>
+          <example>formatDate.test.ts</example>
+          <example>useAuth.test.ts</example>
+        </examples>
+      </tests>
+    </files>
+    
+    <branches priority="MUST">
+      <format>type/TICKET-kebab-title</format>
+      <types>
+        <type name="feature">New features and enhancements</type>
+        <type name="hotfix">Critical production fixes</type>
+      </types>
+      <rules>
+        <rule>Ticket prefix must be NT-</rule>
+        <rule>Title in lowercase-with-dashes</rule>
+        <rule>Max 4 words in title</rule>
+        <rule>Check for duplicates (use check_duplicates: true)</rule>
+      </rules>
+      <examples>
+        <example type="feature">feature/NT-1234-login-form</example>
+        <example type="feature">feature/NT-5678-user-profile</example>
+        <example type="hotfix">hotfix/NT-9012-null-check</example>
+      </examples>
+      <enforcement>aurea.git.create_branch validates and enforces format</enforcement>
+    </branches>
+    
+    <commits priority="MUST">
+      <format>type(scope): message [TICKET]</format>
+      <types>
+        <type name="feat">New feature</type>
+        <type name="fix">Bug fix</type>
+        <type name="chore">Maintenance (deps, config)</type>
+        <type name="refactor">Code refactoring (no behavior change)</type>
+        <type name="test">Adding/updating tests</type>
+        <type name="docs">Documentation changes</type>
+      </types>
+      <rules>
+        <rule>English only (ASCII characters)</rule>
+        <rule>Imperative mood ("add" not "added", "fix" not "fixed")</rule>
+        <rule>Lowercase message (except proper nouns)</rule>
+        <rule>Include ticket reference [NT-XXXX]</rule>
+        <rule>No AI tool mentions</rule>
+        <rule>Minimum 5 characters</rule>
+      </rules>
+      <examples>
+        <example>feat(auth): add login form [NT-1234]</example>
+        <example>fix(users): handle null email [NT-5678]</example>
+        <example>chore(deps): update react-query [NT-9012]</example>
+        <example>refactor(auth): split LoginForm component [NT-3456]</example>
+        <example>test(utils): add tests for validateEmail [NT-7890]</example>
+      </examples>
+      <enforcement>aurea.git.commit validates and enforces format, can infer type from message</enforcement>
+    </commits>
+    
+    <i18n priority="MUST">
+      <format>namespace.section.key</format>
+      <namespaces>
+        <namespace>auth.* - Authentication</namespace>
+        <namespace>users.* - User management</namespace>
+        <namespace>common.* - Shared strings</namespace>
+        <namespace>errors.* - Error messages</namespace>
+        <namespace>validation.* - Validation messages</namespace>
+      </namespaces>
+      <examples>
+        <example>auth.login.emailLabel</example>
+        <example>auth.login.passwordLabel</example>
+        <example>users.profile.saveButton</example>
+        <example>common.errors.networkError</example>
+      </examples>
+      <rule priority="MUST NOT">No hardcoded user-facing strings in code</rule>
+    </i18n>
+    
+  </conventions>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- AUREA MCP TOOLS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <tools namespace="aurea">
+    
+    <category name="git" description="Git operations with guardrails">
+      <tool name="create_branch">
+        <purpose>Create branch with enforced naming conventions</purpose>
+        <when>Starting new feature/hotfix work</when>
+        <params>
+          <param name="type" required="true">feature | hotfix</param>
+          <param name="ticket" required="true">Ticket ID (e.g., NT-1234)</param>
+          <param name="title" required="true">Short task title (3-4 words)</param>
+          <param name="from_branch" required="false">Base branch (defaults to develop/main)</param>
+          <param name="check_duplicates" required="false">Check existing branches (default: true)</param>
+        </params>
+        <guardrails>
+          <guardrail>Validates ticket format</guardrail>
+          <guardrail>Checks for duplicate branches</guardrail>
+          <guardrail>Ensures clean working tree</guardrail>
+          <guardrail>Auto-syncs with base branch</guardrail>
+        </guardrails>
+      </tool>
+      
+      <tool name="commit">
+        <purpose>Create conventional commit with ticket reference</purpose>
+        <when>After completing logical unit of work</when>
+        <params>
+          <param name="ticket" required="true">Ticket ID (e.g., NT-1234)</param>
+          <param name="message" required="true">Commit message (min 5 chars)</param>
+          <param name="scope" required="false">Conventional commit scope</param>
+          <param name="allow_empty" required="false">Allow empty commit</param>
+        </params>
+        <guardrails>
+          <guardrail>Enforces ASCII-only messages</guardrail>
+          <guardrail>Blocks AI tool mentions</guardrail>
+          <guardrail>Auto-stages all changes</guardrail>
+          <guardrail>Infers commit type from message</guardrail>
+          <guardrail>Validates ticket format</guardrail>
+        </guardrails>
+      </tool>
+      
+      <tool name="review_changes">
+        <purpose>Summarize diff and hotspots before push</purpose>
+        <when>Before pushing, to review what will be pushed</when>
+        <params>
+          <param name="branch" required="false">Branch to review (defaults to current)</param>
+        </params>
+        <returns>Diff summary, files changed, ahead/behind tracking</returns>
+      </tool>
+      
+      <tool name="push">
+        <purpose>Push branch to remote with protected branch guardrails</purpose>
+        <when>After user approves changes from review</when>
+        <params>
+          <param name="branch" required="false">Branch to push (defaults to current)</param>
+          <param name="override" required="false">Override protected branch check</param>
+          <param name="dryRun" required="false">Preview without executing</param>
+        </params>
+        <guardrails>
+          <guardrail>Blocks push to main/develop by default</guardrail>
+          <guardrail>Auto-creates upstream if needed</guardrail>
+          <guardrail>Returns commits pushed count</guardrail>
+        </guardrails>
+      </tool>
+    </category>
+    
+    <category name="jira" description="Jira ticket management">
+      <tool name="get_ticket">
+        <purpose>Get ticket details from Jira</purpose>
+        <when>Validating ticket exists at start of work</when>
+        <params>
+          <param name="ticket" required="true">Ticket ID (e.g., NT-1234)</param>
+        </params>
+        <returns>Summary, status, assignee, description</returns>
+      </tool>
+      
+      <tool name="create_ticket">
+        <purpose>Create new Jira ticket</purpose>
+        <when>No ticket exists for user's request</when>
+        <params>
+          <param name="title" required="true">Ticket title/summary</param>
+          <param name="description" required="false">Ticket description</param>
+          <param name="type" required="false">Task | Bug | Story (default: Task)</param>
+          <param name="project" required="false">Project key (default: NT)</param>
+        </params>
+        <returns>Ticket key and URL</returns>
+      </tool>
+      
+      <tool name="transition">
+        <purpose>Move ticket to different status</purpose>
+        <when>After pushing code, creating PR</when>
+        <params>
+          <param name="ticket" required="true">Ticket ID</param>
+          <param name="status" required="true">Target status (e.g., "In Code Review", "Done")</param>
+        </params>
+      </tool>
+    </category>
+    
+    <category name="pr" description="Pull Request management">
+      <tool name="compose">
+        <purpose>Generate standardized PR title and body</purpose>
+        <when>Need PR description but not creating yet</when>
+        <params>
+          <param name="type" required="true">feature | hotfix</param>
+          <param name="ticket" required="true">Ticket ID</param>
+          <param name="title" required="true">PR title</param>
+          <param name="summary" required="true">PR summary (min 10 chars)</param>
+          <param name="risks" required="false">Risks and rollback info</param>
+          <param name="checklist" required="false">PR checklist items</param>
+        </params>
+        <returns>Formatted PR title and body</returns>
+      </tool>
+      
+      <tool name="create">
+        <purpose>Create PR with auto-detection of owner/repo</purpose>
+        <when>Branch pushed, ready to create PR</when>
+        <params>
+          <param name="base" required="false">Base branch (auto-detected)</param>
+          <param name="head" required="false">Head branch (defaults to current)</param>
+          <param name="title" required="true">PR title</param>
+          <param name="body" required="true">PR body</param>
+          <param name="draft" required="false">Create as draft</param>
+        </params>
+      </tool>
+      
+      <tool name="open">
+        <purpose>Compose and create PR in one call (most common)</purpose>
+        <when>After pushing, ready to create PR with standard format</when>
+        <params>
+          <param name="type" required="true">feature | hotfix</param>
+          <param name="ticket" required="true">Ticket ID</param>
+          <param name="title" required="true">PR title</param>
+          <param name="summary" required="true">PR summary (min 10 chars)</param>
+          <param name="risks" required="false">Risks and rollback info</param>
+          <param name="checklist" required="false">PR checklist items</param>
+          <param name="draft" required="false">Create as draft (default: true)</param>
+        </params>
+        <note>Combines compose + create for convenience</note>
+      </tool>
+    </category>
+    
+    <category name="recon" description="Code reconnaissance and analysis">
+      <tool name="validate_files_provided">
+        <purpose>Validate user provided involved files</purpose>
+        <when>Start of Code Reconnaissance phase</when>
+        <params>
+          <param name="files" required="false">List of file paths provided by user</param>
+        </params>
+        <behavior>BLOCKS if no files provided - forces user to specify affected files</behavior>
+      </tool>
+      
+      <tool name="analyze_files">
+        <purpose>Analyze files for complexity, tech debt, risks</purpose>
+        <when>After user provides involved files</when>
+        <params>
+          <param name="files" required="true">List of file paths to analyze</param>
+        </params>
+        <returns>
+          <metric>LOC count per file</metric>
+          <metric>any types count</metric>
+          <metric>TODO/FIXME comments</metric>
+          <metric>Test coverage (exists?)</metric>
+          <metric>Complexity score (0-10)</metric>
+        </returns>
+      </tool>
+    </category>
+    
+    <category name="context" description="Context snapshot management (GCC system)">
+      <tool name="create_snapshot">
+        <purpose>Create context snapshot for cross-session continuity</purpose>
+        <when>
+          <case>Major milestone reached</case>
+          <case>Switching tasks</case>
+          <case>Found blocker</case>
+          <case>End of session</case>
+        </when>
+        <params>
+          <param name="summary" required="true">Brief session summary</param>
+          <param name="status" required="true">
+            <field>inProgress: string[]</field>
+            <field>completed: string[]</field>
+            <field>blocked: string[]</field>
+            <field>modified: string[]</field>
+          </param>
+          <param name="dependencies" required="false">Critical dependencies</param>
+          <param name="decisions" required="false">Key decisions made</param>
+          <param name="knowledge" required="false">Patterns/conventions learned</param>
+          <param name="nextActions" required="false">Next steps</param>
+          <param name="notes" required="false">Additional notes</param>
+        </params>
+        <note>Automatic snapshots via PreCompact hook if configured</note>
+      </tool>
+      
+      <tool name="read_snapshot">
+        <purpose>Read latest snapshot for branch</purpose>
+        <when>Start of session to restore context</when>
+        <params>
+          <param name="branch" required="false">Branch name (defaults to current)</param>
+          <param name="id" required="false">Specific snapshot ID (defaults to latest)</param>
+        </params>
+        <returns>Full snapshot with status, decisions, files modified</returns>
+      </tool>
+      
+      <tool name="list_snapshots">
+        <purpose>List all snapshots for branch</purpose>
+        <when>Review session history</when>
+        <params>
+          <param name="branch" required="false">Branch name (defaults to current)</param>
+          <param name="limit" required="false">Max snapshots to return</param>
+        </params>
+        <returns>Snapshot history with timestamps and summaries</returns>
+      </tool>
+      
+      <tool name="summarize_snapshots">
+        <purpose>Aggregate multiple snapshots for historical review</purpose>
+        <when>Returning to work after time away</when>
+        <params>
+          <param name="branch" required="false">Branch name (defaults to current)</param>
+          <param name="count" required="false">Number of recent snapshots</param>
+          <param name="since" required="false">ISO timestamp - snapshots after this date</param>
+        </params>
+        <returns>Consolidated summary of work across sessions</returns>
+      </tool>
+    </category>
+    
+    <category name="docs" description="Documentation loading (phase-based)">
+      <tool name="load_phase">
+        <purpose>Load documentation for specific development phase</purpose>
+        <when>Transitioning between phases</when>
+        <params>
+          <param name="phase" required="true">discovery | recon | development</param>
+          <param name="guides" required="false">Additional guides: msw | context-snapshots | testing</param>
+        </params>
+        <returns>CORE.xml + phase-specific guidance + optional guides</returns>
+        <note>CORE is always included regardless of phase</note>
+      </tool>
+    </category>
+    
+  </tools>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- WORKFLOW OVERVIEW -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <workflow description="3-phase development lifecycle">
+    
+    <phase id="1" name="discovery">
+      <objectives>
+        <objective>Validate Jira ticket exists and requirements are clear</objective>
+        <objective>Check for context history (restore previous session if exists)</objective>
+        <objective>Load project context (stack, conventions, ESLint rules)</objective>
+        <objective>Clarify missing requirements from user</objective>
+      </objectives>
+      <duration>5-15 minutes</duration>
+      <load-docs>aurea.docs.load_phase({ phase: 'discovery' })</load-docs>
+      <transition-to>reconnaissance</transition-to>
+      <blocker>User must provide list of involved files before proceeding</blocker>
+    </phase>
+    
+    <phase id="2" name="reconnaissance">
+      <objectives>
+        <objective>Analyze ALL involved files (code quality, complexity, tech debt)</objective>
+        <objective>Identify edge cases and blind spots</objective>
+        <objective>Surface risks and design problems</objective>
+        <objective>Re-estimate scope based on code reality</objective>
+        <objective>Decide branching strategy (single vs feature branch)</objective>
+        <objective>Negotiate plan with user</objective>
+      </objectives>
+      <duration>10-30 minutes</duration>
+      <load-docs>aurea.docs.load_phase({ phase: 'recon' })</load-docs>
+      <criticality>MOST IMPORTANT PHASE - determines task viability</criticality>
+      <transition-to>development</transition-to>
+      <blocker>User must explicitly approve plan before coding</blocker>
+    </phase>
+    
+    <phase id="3" name="development">
+      <objectives>
+        <objective>Implement feature following KISS/YAGNI/DRY principles</objective>
+        <objective>Write tests FIRST if new code (TDD)</objective>
+        <objective>Commit regularly (NOT one giant commit)</objective>
+        <objective>Review changes before push</objective>
+        <objective>Create PR after user approval</objective>
+        <objective>Update Jira status</objective>
+      </objectives>
+      <duration>Variable (depends on scope)</duration>
+      <load-docs>aurea.docs.load_phase({ phase: 'development' })</load-docs>
+      <optional-guides>
+        <guide>msw - If API mocking needed</guide>
+        <guide>context-snapshots - If creating manual snapshots</guide>
+      </optional-guides>
+    </phase>
+    
+    <transitions>
+      <transition from="discovery" to="reconnaissance">
+        <condition>User provided involved files</condition>
+        <validation>aurea.recon.validate_files_provided</validation>
+      </transition>
+      
+      <transition from="reconnaissance" to="development">
+        <condition>User explicitly approved plan</condition>
+        <validation>Must receive "approved", "yes", "go ahead" or similar</validation>
+      </transition>
+      
+      <transition from="development" to="complete">
+        <steps>
+          <step>aurea.git.review_changes</step>
+          <step>Ask user approval</step>
+          <step>aurea.git.push</step>
+          <step>aurea.pr.open</step>
+          <step>aurea.jira.transition</step>
+        </steps>
+      </transition>
+    </transitions>
+    
+  </workflow>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- BRANCHING STRATEGIES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <branching-strategies>
+    
+    <strategy name="single-branch" when="small task (&lt;1h, single file)">
+      <description>Create one branch directly to develop</description>
+      <example>
+        <step>git checkout develop</step>
+        <step>aurea.git.create_branch({ type: "feature", ticket: "NT-1234", title: "logout-button" })</step>
+        <step>[Develop and commit]</step>
+        <step>aurea.git.push</step>
+        <step>aurea.pr.open → develop</step>
+      </example>
+      <result>1 branch, 1 PR</result>
+    </strategy>
+    
+    <strategy name="feature-branch" when="medium/large task (>2h, multiple files)">
+      <description>Create feature branch (release branch) + multiple task branches</description>
+      <benefits>
+        <benefit>Small PRs = easier review, faster merge</benefit>
+        <benefit>Incremental progress = merge tasks as completed</benefit>
+        <benefit>Context optimization = max context per task</benefit>
+        <benefit>Isolated WIP = develop stays clean</benefit>
+      </benefits>
+      <example>
+        <step>aurea.git.create_branch({ type: "feature", ticket: "NT-5678", title: "user-profile" })</step>
+        <step>aurea.git.create_branch({ type: "feature", ticket: "NT-5678", title: "profile-card", from_branch: "feature/NT-5678-user-profile" })</step>
+        <step>[Develop task 1]</step>
+        <step>aurea.pr.open → feature/NT-5678-user-profile</step>
+        <step>[Merge task 1]</step>
+        <step>aurea.git.create_branch({ type: "feature", ticket: "NT-5678", title: "profile-hook", from_branch: "feature/NT-5678-user-profile" })</step>
+        <step>[Repeat for all tasks]</step>
+        <step>aurea.pr.open → develop (final PR)</step>
+      </example>
+      <result>1 feature branch + N task branches, N+1 PRs</result>
+    </strategy>
+    
+    <strategy name="hotfix" when="critical production bug">
+      <description>Branch from main, create TWO PRs (main + develop)</description>
+      <example>
+        <step>aurea.git.create_branch({ type: "hotfix", ticket: "NT-9012", title: "null-check" })</step>
+        <step>[Fix bug]</step>
+        <step>aurea.git.push</step>
+        <step>aurea.pr.open → main</step>
+        <step>aurea.pr.open → develop</step>
+      </example>
+      <result>1 branch, 2 PRs (main + develop)</result>
+      <rationale>Ensure fix is in production AND next release</rationale>
+    </strategy>
+    
+  </branching-strategies>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- PROTECTED BRANCHES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <protected-branches>
+    <branch name="main">
+      <purpose>Production environment</purpose>
+      <rules>
+        <rule priority="MUST NOT">Push directly</rule>
+        <rule priority="MUST NOT">Commit directly</rule>
+        <rule priority="MUST">Only via PR (hotfix or release)</rule>
+      </rules>
+    </branch>
+    
+    <branch name="develop">
+      <purpose>Development environment</purpose>
+      <rules>
+        <rule priority="MUST NOT">Push directly</rule>
+        <rule priority="MUST NOT">Commit directly</rule>
+        <rule priority="MUST">Only via PR (feature branches)</rule>
+      </rules>
+    </branch>
+  </protected-branches>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- MERGE STRATEGY -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <merge-strategy>
+    <method>Squash and Merge (enforced by GitHub)</method>
+    <description>Multiple commits in branch become single commit in target</description>
+    <benefits>
+      <benefit>Clean commit history</benefit>
+      <benefit>One commit per feature/fix</benefit>
+      <benefit>Easy to revert if needed</benefit>
+    </benefits>
+    <example>
+      <before>
+        <commit>feat: add login form</commit>
+        <commit>fix: validation</commit>
+        <commit>refactor: simplify</commit>
+      </before>
+      <after>
+        <commit>feat(auth): add login form [NT-1234]</commit>
+      </after>
+    </example>
+  </merge-strategy>
+
+</nauta-agent-framework>
+

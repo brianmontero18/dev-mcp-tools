@@ -1,0 +1,426 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  RECONNAISSANCE REPORT TEMPLATE
+  
+  Use this template to structure reconnaissance findings after analyzing files.
+  
+  This is a SCHEMA/TEMPLATE - fill in the bracketed values with actual data.
+-->
+
+<reconnaissance-report>
+  
+  <meta>
+    <ticket>[NT-XXXX] - [Title]</ticket>
+    <type>[Feature / Bug / Hotfix / Refactor]</type>
+    <date>[YYYY-MM-DD]</date>
+    <engineer>[Your Name or "AI Agent"]</engineer>
+  </meta>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- REQUIREMENTS SUMMARY -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <requirements-summary>
+    <user-request>
+      [What the user asked for in their own words]
+    </user-request>
+    
+    <jira-ticket>
+      [Summary from Jira ticket - acceptance criteria]
+    </jira-ticket>
+    
+    <contradictions>
+      <none-found/>
+      <!-- OR -->
+      <contradiction>[Describe any discrepancies between user request and ticket]</contradiction>
+    </contradictions>
+  </requirements-summary>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- STACK & CONTEXT -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <stack-context>
+    <framework>[Next.js 14 / React / etc.]</framework>
+    <key-dependencies>[react-query, supabase, etc.]</key-dependencies>
+    <i18n-locales>[en, es-PR, es-MX]</i18n-locales>
+    <eslint-rules>[Key rules that apply to this task]</eslint-rules>
+    
+    <missing-context-asked>
+      <question>[Question asked to user]</question>
+      <answer>[User's response]</answer>
+    </missing-context-asked>
+  </stack-context>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- FILES INVOLVED -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <files-involved>
+    <modified-files count="[N]">
+      <file path="src/features/[feature]/components/Component.tsx">
+        <loc>[238]</loc>
+        <complexity>[7/10]</complexity>
+      </file>
+      <file path="src/features/[feature]/hooks/useHook.ts">
+        <loc>[156]</loc>
+        <complexity>[4/10]</complexity>
+      </file>
+      <file path="src/utils/helper.ts">
+        <loc>[45]</loc>
+        <complexity>[2/10]</complexity>
+      </file>
+    </modified-files>
+    
+    <new-files count="[N]">
+      <file path="src/features/[feature]/components/NewComponent.tsx"/>
+    </new-files>
+    
+    <metrics-from-tool source="aurea.recon.analyze_files">
+      <total-files>[N]</total-files>
+      <total-loc>[N]</total-loc>
+      <total-any-types>[N]</total-any-types>
+      <total-todos-fixmes>[N]</total-todos-fixmes>
+      <files-without-tests>[N]</files-without-tests>
+      <avg-complexity>[N/10]</avg-complexity>
+    </metrics-from-tool>
+  </files-involved>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- CODE QUALITY ANALYSIS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <code-quality-analysis>
+    
+    <tech-debt priority="high">
+      <issue file="Component.tsx">5 `any` types (lines: 45, 78, 112, 156, 203)</issue>
+      <issue file="useHook.ts">No error handling for API failures</issue>
+      <issue file="helper.ts">No tests</issue>
+    </tech-debt>
+    
+    <tech-debt priority="medium">
+      <issue file="Component.tsx">238 LOC (should be &lt;150)</issue>
+      <issue file="Component.tsx">3 TODO comments (lines: 67, 143, 201)</issue>
+    </tech-debt>
+    
+    <tech-debt priority="low">
+      <issue file="helper.ts">Inconsistent naming</issue>
+    </tech-debt>
+    
+    <design-problems>
+      <problem file="Component.tsx">Mixed concerns (UI + business logic)</problem>
+      <problem file="useHook.ts">Tightly coupled to specific API shape</problem>
+      <problem>No error boundaries around critical sections</problem>
+    </design-problems>
+    
+    <extensibility-concerns>
+      <concern>Adding this feature will increase complexity in Component.tsx (already complex)</concern>
+      <concern>Current architecture doesn't support [specific requirement]</concern>
+    </extensibility-concerns>
+    
+    <missing-tests>
+      <no-tests>
+        <file path="helper.ts">0% coverage</file>
+        <file path="NewComponent.tsx">Needs creation</file>
+      </no-tests>
+      <outdated-tests>
+        <file path="Component.test.tsx">Doesn't cover error states</file>
+        <file path="useHook.test.ts">Missing edge case tests</file>
+      </outdated-tests>
+    </missing-tests>
+    
+  </code-quality-analysis>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- EDGE CASES & BLIND SPOTS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <edge-cases-blind-spots>
+    
+    <api-data-issues>
+      <handled case="API timeout">Retry logic exists in useHook.ts:67</handled>
+      <missing case="API returns null/undefined data"/>
+      <missing case="Concurrent requests to same endpoint"/>
+      <missing case="User offline">No offline detection</missing>
+    </api-data-issues>
+    
+    <user-input-issues>
+      <handled case="Invalid email format">Validator at helper.ts:23</handled>
+      <missing case="XSS prevention">User-generated content not sanitized</missing>
+      <missing case="Form submission while pending">Previous request not canceled</missing>
+    </user-input-issues>
+    
+    <race-conditions>
+      <missing case="User clicks button multiple times rapidly"/>
+      <missing case="Component unmounts during async operation"/>
+      <missing case="Data changes while form is open"/>
+    </race-conditions>
+    
+    <null-undefined>
+      <handled case="Null checks">Present in Component.tsx:112</handled>
+      <missing case="Optional chaining needed">useHook.ts:89</missing>
+    </null-undefined>
+    
+    <internationalization>
+      <missing case="Hardcoded strings">7 hardcoded strings in Component.tsx</missing>
+      <handled case="Error messages">Use i18n keys</handled>
+    </internationalization>
+    
+    <other>
+      <missing case="Accessibility">No ARIA labels</missing>
+      <missing case="Loading states">For async operations</missing>
+    </other>
+    
+  </edge-cases-blind-spots>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- DEPENDENCIES & IMPACT -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <dependencies-impact>
+    
+    <who-uses-this count="[N]">
+      <file path="src/app/[page]/page.tsx">Imports Component</file>
+      <file path="src/features/[other]/Modal.tsx">Imports useHook</file>
+      <file path="src/components/QuickAction.tsx">Imports helper</file>
+    </who-uses-this>
+    
+    <impact-assessment>
+      <high-impact>Changes to useHook.ts affect authentication flow</high-impact>
+      <medium-impact>Changes to Component.tsx affect [N] pages</medium-impact>
+      <low-impact>Changes to helper.ts isolated to [feature]</low-impact>
+    </impact-assessment>
+    
+    <breaking-change-risk level="[none/low/medium/high]">
+      [Description of breaking change risk]
+    </breaking-change-risk>
+    
+  </dependencies-impact>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- RISKS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <risks>
+    
+    <technical-risks>
+      <risk level="medium">Changing useHook.ts might break authentication in [N] places</risk>
+      <risk level="low">Refactoring Component.tsx might introduce regressions</risk>
+      <risk level="low">No rollback plan if this fails in production</risk>
+    </technical-risks>
+    
+    <timeline-risks>
+      <risk level="high">Tech debt in Component.tsx will slow implementation</risk>
+      <risk level="medium">Missing tests mean more time for manual QA</risk>
+      <risk level="low">Design problems might require architecture discussion</risk>
+    </timeline-risks>
+    
+    <business-risks>
+      <risk level="medium">No error handling means poor UX on failures</risk>
+      <risk level="low">Missing accessibility blocks some users</risk>
+    </business-risks>
+    
+  </risks>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- SCOPE RE-ESTIMATION -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <scope-reestimation>
+    
+    <original-estimate>
+      <size>[Small / Medium / Large]</size>
+      <hours>[X] hours</hours>
+      <based-on>[Ticket description / Initial analysis]</based-on>
+    </original-estimate>
+    
+    <revised-estimate>
+      <size>[Small / Medium / Large]</size>
+      <hours>[Y] hours</hours>
+      <based-on>[Code reality after reconnaissance]</based-on>
+    </revised-estimate>
+    
+    <estimation-factors>
+      <factor>Files involved: [N] files, [M] total LOC</factor>
+      <factor>Complexity: [Avg complexity score]</factor>
+      <factor>Tech debt: [High/Medium/Low]</factor>
+      <factor>Edge cases: [N] critical cases missing</factor>
+      <factor>Missing tests: [N] files</factor>
+      <factor>Dependencies: [N] files affected</factor>
+    </estimation-factors>
+    
+    <scope-changed>
+      <grew>
+        <reason>[More complex than expected because...]</reason>
+      </grew>
+      <!-- OR -->
+      <as-expected/>
+      <!-- OR -->
+      <shrank>
+        <reason>[Simpler than expected because...]</reason>
+      </shrank>
+    </scope-changed>
+    
+    <confidence-level>[High (80-100%) / Medium (50-80%) / Low (&lt;50%)]</confidence-level>
+    
+  </scope-reestimation>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- RECOMMENDATIONS & OPTIONS -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <recommendations>
+    
+    <option id="A" name="Proceed As-Is">
+      <estimated-time>[X] hours</estimated-time>
+      <pros>
+        <pro>Fastest path to completion</pro>
+        <pro>No scope creep</pro>
+      </pros>
+      <cons>
+        <con>Accepts tech debt</con>
+        <con>Edge cases remain unhandled</con>
+        <con>No tests = risky</con>
+      </cons>
+      <when-to-choose>Tight deadline, tech debt acceptable</when-to-choose>
+    </option>
+    
+    <option id="B" name="Refactor First, Then Feature">
+      <estimated-time>[Y] hours total</estimated-time>
+      <breakdown>
+        <task>Refactor: [N] hours</task>
+        <task>Feature: [M] hours</task>
+      </breakdown>
+      <refactoring-tasks>
+        <task hours="[N]">Split Component.tsx into smaller components</task>
+        <task hours="[M]">Add error handling to useHook.ts</task>
+        <task hours="[P]">Add tests to helper.ts</task>
+      </refactoring-tasks>
+      <pros>
+        <pro>Cleaner codebase</pro>
+        <pro>Easier to add feature after refactor</pro>
+        <pro>Reduces future tech debt</pro>
+      </pros>
+      <cons>
+        <con>Takes longer upfront</con>
+        <con>Risk of introducing bugs during refactor</con>
+      </cons>
+      <when-to-choose>Tech debt is blocking, have time to refactor</when-to-choose>
+    </option>
+    
+    <option id="C" name="Split Into Subtasks">
+      <subtask id="1">
+        <title>Refactor existing code</title>
+        <type>Task</type>
+        <estimate>[N] hours</estimate>
+        <acceptance-criteria>
+          <criterion>Component.tsx split into 3 components</criterion>
+          <criterion>All `any` types removed</criterion>
+          <criterion>Tests added to helper.ts</criterion>
+        </acceptance-criteria>
+      </subtask>
+      <subtask id="2">
+        <title>Add new feature</title>
+        <type>Feature</type>
+        <estimate>[M] hours</estimate>
+        <depends-on>Subtask 1</depends-on>
+        <acceptance-criteria>
+          <criterion>[Feature requirements]</criterion>
+        </acceptance-criteria>
+      </subtask>
+      <pros>
+        <pro>Clear separation of concerns</pro>
+        <pro>Can track progress per subtask</pro>
+        <pro>Can parallelize work (if team)</pro>
+      </pros>
+      <cons>
+        <con>Requires Jira ticket management</con>
+        <con>More overhead</con>
+      </cons>
+      <when-to-choose>Large scope, want to track progress, team work</when-to-choose>
+    </option>
+    
+    <option id="D" name="Refine Ticket with PM">
+      <reasons>
+        <reason>Scope changed significantly after reconnaissance</reason>
+        <reason>Found critical edge cases not in acceptance criteria</reason>
+        <reason>Design problems require architecture decision</reason>
+        <reason>Tech debt blocks implementation</reason>
+      </reasons>
+      <questions-for-pm>
+        <question>[Question about scope]</question>
+        <question>[Question about edge cases]</question>
+        <question>[Question about tech debt priority]</question>
+      </questions-for-pm>
+      <when-to-choose>Scope unclear, risks high, need PM input</when-to-choose>
+    </option>
+    
+  </recommendations>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- IMPLEMENTATION PLAN -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <implementation-plan>
+    
+    <chosen-option>[A / B / C / D]</chosen-option>
+    <reasoning>[Why this option?]</reasoning>
+    
+    <steps condition="if proceeding">
+      <step id="1" file="[file]" estimate="[time]">[Description]</step>
+      <step id="2" file="[file]" estimate="[time]">[Description]</step>
+      <step id="3" file="[file]" estimate="[time]">[Description]</step>
+      <step id="4">[Write tests]</step>
+      <step id="5">[Add i18n keys]</step>
+    </steps>
+    
+    <testing-strategy>
+      <unit-tests>[components/hooks/utils]</unit-tests>
+      <integration-tests>[user flows]</integration-tests>
+      <manual-qa>[edge cases]</manual-qa>
+    </testing-strategy>
+    
+    <rollback-plan>
+      <feature-flag>ENABLE_[FEATURE]</feature-flag>
+      <revert-plan>Can revert PR if issues found</revert-plan>
+      <db-migrations>None = safe to rollback</db-migrations>
+    </rollback-plan>
+    
+  </implementation-plan>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- SIGN-OFF -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <signoff>
+    <engineer>[Your Name]</engineer>
+    <status>[Ready to implement / Needs discussion / Blocked]</status>
+    
+    <approval-required>
+      <user-approved>[true/false]</user-approved>
+      <pm-reviewed condition="if Option D">[true/false]</pm-reviewed>
+      <tech-lead-reviewed condition="if major refactor">[true/false]</tech-lead-reviewed>
+    </approval-required>
+    
+    <next-steps>
+      <step>[Immediate next action]</step>
+      <step>[Follow-up action]</step>
+    </next-steps>
+  </signoff>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  <!-- NOTES -->
+  <!-- ═══════════════════════════════════════════════════════════════════════ -->
+  
+  <notes>
+    <additional-context>[Any other relevant info]</additional-context>
+    <references>
+      <reference>[Links to docs, Slack threads, etc.]</reference>
+    </references>
+    <decisions-made>
+      <decision>[Record any architectural decisions]</decision>
+    </decisions-made>
+  </notes>
+
+</reconnaissance-report>
+
